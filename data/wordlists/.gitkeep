@@ -1,0 +1,2 @@
+# Drop wordlists here (rockyou.txt, etc.) or point HASHFORGE_WORDLIST_DIRS at your collection.
+# Files in this directory are gitignored — HashForge scans them but never commits them.

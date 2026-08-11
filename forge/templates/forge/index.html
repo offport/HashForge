@@ -1,0 +1,87 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HashForge — Hash Identification &amp; Cracking</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'forge/css/ops-line.css' %}">
+</head>
+<body data-csrf="{{ csrf_token }}">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"></span>
+    <span class="brand-name">Hash<b>Forge</b></span>
+    <span class="brand-sub">hash identification &amp; cracking · local-only</span>
+  </div>
+  <div class="topbar-right">
+    <span class="chip" id="hashcatChip"><span class="chip-dot"></span>hashcat: checking…</span>
+  </div>
+</header>
+
+<div class="warn-strip">
+  Authorized engagements only. Hashes and any recovered plaintext are processed locally and never leave this machine.
+</div>
+
+<main class="layout">
+
+  <section class="col-main">
+
+    <div class="card" id="inputCard">
+      <div class="card-head">
+        <span class="card-title">1 · Input</span>
+        <div class="actions">
+          <button class="btn btn-ghost" id="loadSample">load sample dump</button>
+          <button class="btn btn-ghost" id="clearInput">clear</button>
+          <button class="btn btn-accent" id="identifyBtn">identify hashes</button>
+        </div>
+      </div>
+      <p class="hint">Paste hashes, or drop a <code>.txt</code> / potfile / dump below. Mixed dumps are fine — raw hashes, <code>user:hash</code>, pwdump/secretsdump NTLM lines, and <code>$…$</code> crypt strings. Comment lines (<code>#</code>) and blanks are ignored.</p>
+      <textarea id="hashInput" spellcheck="false" placeholder="5f4dcc3b5aa765d61d8327deb882cf99&#10;admin:1001:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::"></textarea>
+      <div class="input-foot">
+        <span id="lineCount" class="mono-dim">0 lines</span>
+        <span id="inputErr" class="err-line"></span>
+      </div>
+    </div>
+
+    <div class="card" id="resultsCard" style="display:none;">
+      <div class="card-head">
+        <span class="card-title">2 · Identify</span>
+        <span class="summary mono" id="idSummary"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="fx-table" id="resultsTable">
+          <thead><tr><th>#</th><th>account</th><th>hash</th><th>top candidate</th><th>-m</th><th>other candidates</th></tr></thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card next-card">
+      <div class="card-title">Next steps</div>
+      <p class="hint">Confirm/override a mode above, then <b>profile → plan → crack → report</b>. The strategy planner (hardware-tuned ETAs), the live crack over WebSocket, and the client PDF report are the next build-order steps; identification and machine profiling are wired now.</p>
+    </div>
+
+  </section>
+
+  <aside class="col-rail">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Machine profile</span>
+        <button class="btn btn-ghost btn-sm" id="refreshProfile">refresh</button>
+      </div>
+      <div id="profileBody" class="profile"><div class="mono-dim">loading…</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Wordlists on disk</div>
+      <div id="wordlistBody" class="profile"><div class="mono-dim">—</div></div>
+    </div>
+  </aside>
+
+</main>
+
+<script src="{% static 'forge/js/hashforge.js' %}"></script>
+</body>
+</html>

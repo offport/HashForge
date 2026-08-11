@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+data/*.db
+data/wordlists/*
+!data/wordlists/.gitkeep
+data/potfiles/
+*.log
+.DS_Store
