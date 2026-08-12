@@ -11,7 +11,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
-from . import downloads, hardware, identify, install_help, wordlist_catalog
+from . import downloads, engine, hardware, identify, install_help, planner, wordlist_catalog
 
 
 def index(request):
@@ -84,6 +84,55 @@ def api_wordlist_progress(request):
     if prog is None:
         return JsonResponse({"error": "unknown job"}, status=404)
     return JsonResponse(prog)
+
+
+@require_POST
+def api_wordlist_upload(request):
+    """Bring your own wordlist — save an uploaded file into the wordlist directory (§9)."""
+    f = request.FILES.get("file")
+    if not f:
+        return JsonResponse({"error": "no file uploaded"}, status=400)
+    name = Path(f.name).name  # strip any path components
+    if not name:
+        return JsonResponse({"error": "invalid filename"}, status=400)
+    dest_dir = _download_dir()
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / name
+    with dest.open("wb") as fh:
+        for chunk in f.chunks():
+            fh.write(chunk)
+    return JsonResponse({"ok": True, "name": name, "size": dest.stat().st_size})
+
+
+@require_POST
+def api_benchmark(request):
+    """Benchmark hash modes on this machine (cached). Body: {"modes": [0, 1000, ...]}. Slow on the
+    first call per mode; feeds the right-rail benchmark panel and the attack planner's ETAs."""
+    try:
+        modes = json.loads(request.body.decode("utf-8")).get("modes", [])
+    except (ValueError, AttributeError):
+        modes = []
+    modes = [int(m) for m in modes if isinstance(m, (int, str)) and str(m).lstrip("-").isdigit()]
+    if not modes:
+        return JsonResponse({"error": "no modes given"}, status=400)
+    force = request.GET.get("force") == "1"
+    return JsonResponse(engine.benchmark_cached(modes, force=force))
+
+
+@require_POST
+def api_plan(request):
+    """Build the attack plan for a confirmed mode. Body: {"mode": int, "wordlist_lines": int?}.
+    Benchmarks the mode (cached) for a hardware-tuned ETA on each strategy (§4.4)."""
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (ValueError, AttributeError):
+        payload = {}
+    mode = payload.get("mode")
+    wordlist_lines = payload.get("wordlist_lines")
+    speed = None
+    if mode is not None:
+        speed = engine.benchmark_cached([int(mode)])["speeds"].get(int(mode))
+    return JsonResponse(planner.plan(mode, speed or 0, wordlist_lines))
 
 
 def _read_text(request) -> str:

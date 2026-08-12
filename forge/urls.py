@@ -12,4 +12,7 @@ urlpatterns = [
     path("api/wordlists/catalog/", views.api_wordlist_catalog, name="wordlist_catalog"),
     path("api/wordlists/download/", views.api_wordlist_download, name="wordlist_download"),
     path("api/wordlists/progress/", views.api_wordlist_progress, name="wordlist_progress"),
+    path("api/wordlists/upload/", views.api_wordlist_upload, name="wordlist_upload"),
+    path("api/benchmark/", views.api_benchmark, name="benchmark"),
+    path("api/plan/", views.api_plan, name="plan"),
 ]

@@ -95,6 +95,13 @@ class BenchmarkParsingTests(SimpleTestCase):
     def test_no_modes(self):
         self.assertEqual(engine.parse_benchmark("no benchmark here"), {})
 
+    def test_single_mode_without_hashmode_header(self):
+        # `hashcat -b -m 0` prints Speed lines with no "Hashmode:" header; the caller supplies the
+        # mode via default_mode.
+        out = "Speed.#1.........:  8267.3 MH/s (47.69ms) @ Accel:512 Loops:512 Thr:256 Vec:1\n"
+        speeds = engine.parse_benchmark(out, default_mode=0)
+        self.assertAlmostEqual(speeds[0], 8267.3e6, delta=1)
+
 
 class AvailabilityTests(SimpleTestCase):
     def test_enumerate_devices_shape(self):

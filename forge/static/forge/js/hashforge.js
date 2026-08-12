@@ -134,7 +134,164 @@
       resultsBody.appendChild(tr);
     });
     resultsCard.style.display = '';
+    setupPlan(data);
   }
+
+  // ---- attack plan ----
+  var lastModes = [];        // distinct hashcat modes from the last identification
+  var selectedStrategy = null;
+  var lastPlanMode = null;
+
+  function setupPlan(data) {
+    // distinct, real hashcat modes among the top candidates
+    var modes = [];
+    data.records.forEach(function (rec) {
+      var top = rec.candidates[0];
+      if (top && top.hashcat_mode !== null && modes.indexOf(top.hashcat_mode) === -1) {
+        modes.push({ mode: top.hashcat_mode, name: top.name });
+      }
+    });
+    lastModes = modes.map(function (m) { return m.mode; });
+    var sel = document.getElementById('planMode');
+    sel.innerHTML = '';
+    modes.forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m.mode; o.textContent = '-m ' + m.mode + ' · ' + m.name;
+      sel.appendChild(o);
+    });
+    populateWordlistSelect();
+    document.getElementById('planCard').style.display = modes.length ? '' : 'none';
+    document.getElementById('strategyGrid').innerHTML = '';
+    document.getElementById('planLaunch').style.display = 'none';
+    document.getElementById('planNotes').innerHTML = '';
+    document.getElementById('crackPanel').innerHTML = '';
+  }
+
+  function populateWordlistSelect() {
+    var sel = document.getElementById('planWordlist');
+    if (!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = '';
+    var lists = (lastProfile && lastProfile.wordlists) || [];
+    if (!lists.length) {
+      var o = document.createElement('option'); o.value = ''; o.textContent = '(no wordlist on disk)';
+      sel.appendChild(o);
+      return;
+    }
+    lists.forEach(function (w) {
+      var o = document.createElement('option');
+      o.value = w.lines || 0;
+      o.dataset.name = w.name;
+      o.textContent = w.name + (w.lines != null ? ' (' + w.lines.toLocaleString() + ')' : '');
+      sel.appendChild(o);
+    });
+    if (prev) sel.value = prev;
+  }
+
+  document.getElementById('buildPlan').addEventListener('click', buildPlan);
+
+  function buildPlan() {
+    var mode = parseInt(document.getElementById('planMode').value, 10);
+    var wlSel = document.getElementById('planWordlist');
+    var wordlistLines = parseInt(wlSel.value, 10) || null;
+    lastPlanMode = mode;
+    var grid = document.getElementById('strategyGrid');
+    grid.innerHTML = '<div class="mono-dim">benchmarking -m ' + mode + ' on this hardware… (first run per mode can take a bit)</div>';
+    document.getElementById('planLaunch').style.display = 'none';
+    fetch('/api/plan/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ mode: mode, wordlist_lines: wordlistLines }),
+    }).then(function (r) { return r.json(); }).then(renderPlan)
+      .catch(function () { grid.innerHTML = '<div class="err-line">plan failed</div>'; });
+  }
+
+  function renderPlan(p) {
+    var notes = document.getElementById('planNotes');
+    notes.innerHTML = '';
+    (p.notes || []).forEach(function (n) {
+      var d = document.createElement('div'); d.className = 'plan-note'; d.textContent = n; notes.appendChild(d);
+    });
+    if (p.speed_hs) {
+      var s = document.createElement('div'); s.className = 'plan-speed mono-dim';
+      s.textContent = 'benchmark: ' + fmtHs(p.speed_hs) + ' for -m ' + p.mode;
+      notes.appendChild(s);
+    }
+
+    var grid = document.getElementById('strategyGrid');
+    grid.innerHTML = '';
+    selectedStrategy = null;
+    p.strategies.forEach(function (st) {
+      var card = document.createElement('div');
+      card.className = 'strategy-card' + (st.available ? '' : ' disabled') + (' via-' + st.viability);
+      card.dataset.id = st.id;
+      var h = document.createElement('div'); h.className = 'strategy-name'; h.textContent = st.name;
+      var d = document.createElement('div'); d.className = 'strategy-detail'; d.textContent = st.detail;
+      var e = document.createElement('div'); e.className = 'strategy-eta';
+      e.textContent = 'ETA ' + st.eta;
+      card.appendChild(h); card.appendChild(d); card.appendChild(e);
+      if (st.available) {
+        card.addEventListener('click', function () { selectStrategy(st, card); });
+      }
+      grid.appendChild(card);
+    });
+
+    // preselect the recommended strategy if it's available
+    var rec = p.strategies.filter(function (s) { return s.id === p.recommended && s.available; })[0];
+    if (rec) {
+      var recCard = grid.querySelector('.strategy-card[data-id="' + rec.id + '"]');
+      selectStrategy(rec, recCard);
+    }
+  }
+
+  function selectStrategy(st, card) {
+    selectedStrategy = st;
+    document.querySelectorAll('.strategy-card').forEach(function (c) { c.classList.remove('selected'); });
+    if (card) card.classList.add('selected');
+    document.getElementById('planLaunch').style.display = '';
+  }
+
+  function fmtHs(hs) {
+    if (hs >= 1e12) return (hs / 1e12).toFixed(1) + ' TH/s';
+    if (hs >= 1e9) return (hs / 1e9).toFixed(1) + ' GH/s';
+    if (hs >= 1e6) return (hs / 1e6).toFixed(1) + ' MH/s';
+    if (hs >= 1e3) return (hs / 1e3).toFixed(1) + ' kH/s';
+    return Math.round(hs) + ' H/s';
+  }
+
+  // ---- benchmark panel ----
+  document.getElementById('runBenchmark').addEventListener('click', function () {
+    var modes = lastModes.length ? lastModes : [0, 100, 1000, 1400, 3200]; // MD5, SHA1, NTLM, SHA256, bcrypt
+    var body = document.getElementById('benchBody');
+    body.innerHTML = '<div class="mono-dim">benchmarking ' + modes.length + ' mode(s)… this runs hashcat and can take a minute</div>';
+    fetch('/api/benchmark/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ modes: modes }),
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      body.innerHTML = '';
+      if (!res.available) { body.innerHTML = '<div class="prof-sub">' + esc(res.reason || 'hashcat not available') + '</div>'; return; }
+      var names = { 0: 'MD5', 100: 'SHA-1', 1000: 'NTLM', 1400: 'SHA-256', 1700: 'SHA-512', 3200: 'bcrypt', 1800: 'sha512crypt', 22000: 'WPA' };
+      Object.keys(res.speeds).forEach(function (mode) {
+        var hs = res.speeds[mode];
+        body.appendChild(row((names[mode] || ('-m ' + mode)), hs ? fmtHs(hs) : 'n/a'));
+      });
+    }).catch(function () { body.innerHTML = '<div class="err-line">benchmark failed</div>'; });
+  });
+
+  // ---- bring your own wordlist ----
+  document.getElementById('wlUpload').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    var status = document.getElementById('uploadStatus');
+    status.className = 'status-line'; status.textContent = 'uploading ' + file.name + '…';
+    var fd = new FormData(); fd.append('file', file);
+    fetch('/api/wordlists/upload/', { method: 'POST', headers: { 'X-CSRFToken': csrf }, body: fd })
+      .then(function (r) { return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || 'failed'); return b; }); })
+      .then(function (b) {
+        status.textContent = '✓ added ' + b.name + ' (' + fmtBytes(b.size) + ')';
+        loadProfile();  // re-scan on-disk lists (updates the plan wordlist selector too)
+      }).catch(function (err) { status.className = 'err-line'; status.textContent = err.message; });
+  });
 
   function cell(text, cls) {
     var td = document.createElement('td');
@@ -148,53 +305,57 @@
   var hashcatChip = document.getElementById('hashcatChip');
   document.getElementById('refreshProfile').addEventListener('click', loadProfile);
 
+  var lastProfile = null;
+
   function loadProfile() {
     fetch('/api/profile/').then(function (r) { return r.json(); })
       .then(renderProfile).catch(function () {
-        document.getElementById('profileBody').innerHTML = '<div class="err-line">profile unavailable</div>';
+        document.getElementById('machineBody').innerHTML = '<div class="err-line">profile unavailable</div>';
       });
   }
 
   function renderProfile(p) {
-    var body = document.getElementById('profileBody');
-    body.innerHTML = '';
-    body.appendChild(row('platform', p.platform));
-    body.appendChild(row('cpu', p.cpu.model || '—'));
-    body.appendChild(row('cores', p.cpu.physical_cores + ' phys / ' + p.cpu.logical_cores + ' logical'));
-    body.appendChild(meterRow('cpu load', p.cpu.load_percent + '%', p.cpu.load_percent));
-    body.appendChild(meterRow('memory', gib(p.memory.available_mb) + ' free / ' + gib(p.memory.total_mb), p.memory.used_percent));
+    lastProfile = p;
 
-    // GPUs
+    // ---- This machine ----
+    var m = document.getElementById('machineBody');
+    m.innerHTML = '';
+    m.appendChild(row('platform', p.platform));
+    m.appendChild(row('cpu', p.cpu.model || '—'));
+    m.appendChild(row('cores', p.cpu.physical_cores + ' phys / ' + p.cpu.logical_cores + ' logical'));
     if (!p.gpu.available) {
-      body.appendChild(subLine(p.gpu.reason || 'GPU enumeration needs hashcat'));
+      m.appendChild(subLine(p.gpu.reason || 'GPU enumeration needs hashcat'));
     } else if (!p.gpu.gpus.length) {
-      body.appendChild(subLine('no GPU compute devices reported'));
+      m.appendChild(subLine('no GPU compute devices reported'));
     } else {
       p.gpu.gpus.forEach(function (g) {
-        var d = document.createElement('div');
-        d.className = 'dev-card';
-        var name = document.createElement('div');
-        name.className = 'dev-name';
+        var d = document.createElement('div'); d.className = 'dev-card';
+        var name = document.createElement('div'); name.className = 'dev-name';
         name.textContent = (g.vendor ? g.vendor + ' ' : '') + (g.name || 'GPU');
         d.appendChild(name);
         var meta = [];
         if (g.memory_total_mb) meta.push(gib(g.memory_total_mb) + ' VRAM');
         if (g.processors) meta.push(g.processors + ' CU');
         if (g.clock_mhz) meta.push(g.clock_mhz + ' MHz');
-        if (meta.length) { var m = document.createElement('div'); m.className = 'prof-sub'; m.textContent = meta.join(' · '); d.appendChild(m); }
-        body.appendChild(d);
+        if (meta.length) { var mm = document.createElement('div'); mm.className = 'prof-sub'; mm.textContent = meta.join(' · '); d.appendChild(mm); }
+        m.appendChild(d);
       });
     }
 
-    // wordlists
+    // ---- Load ----
+    var load = document.getElementById('loadBody');
+    load.innerHTML = '';
+    load.appendChild(meterRow('cpu load', p.cpu.load_percent + '%', p.cpu.load_percent));
+    load.appendChild(meterRow('memory', gib(p.memory.available_mb) + ' free / ' + gib(p.memory.total_mb), p.memory.used_percent));
+
+    // ---- Wordlists on disk ----
     var wl = document.getElementById('wordlistBody');
     wl.innerHTML = '';
     if (!p.wordlists.length) {
-      wl.innerHTML = '<div class="mono-dim">none found — drop lists into data/wordlists/ or set HASHFORGE_WORDLIST_DIRS</div>';
+      wl.innerHTML = '<div class="mono-dim">none — upload one, or download from the catalog below</div>';
     } else {
       p.wordlists.forEach(function (w) {
-        var r = document.createElement('div');
-        r.className = 'wl-row';
+        var r = document.createElement('div'); r.className = 'wl-row';
         var n = document.createElement('span'); n.className = 'wl-name'; n.textContent = w.name;
         var meta = document.createElement('span'); meta.className = 'wl-meta';
         var lines = w.lines === null ? '≥ huge' : w.lines.toLocaleString() + (w.lines_exact ? '' : '≈');
@@ -203,6 +364,7 @@
         wl.appendChild(r);
       });
     }
+    populateWordlistSelect();
   }
 
   function row(k, v) {

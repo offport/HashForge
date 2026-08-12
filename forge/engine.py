@@ -111,12 +111,16 @@ def parse_backend_info(text: str) -> list[dict]:
     return devices
 
 
-def parse_benchmark(text: str) -> dict[int, float]:
+def parse_benchmark(text: str, default_mode: int | None = None) -> dict[int, float]:
     """Parse ``hashcat -b`` human-readable output into {hash_mode: total_hashes_per_sec}. Per-device
-    'Speed.#1', 'Speed.#2' lines are summed; a 'Speed.#*' total line, if present, wins."""
+    'Speed.#1', 'Speed.#2' lines are summed; a 'Speed.#*' total line, if present, wins.
+
+    ``default_mode`` handles single-mode runs (``-b -m N``), where hashcat 6.x prints the Speed
+    lines with *no* 'Hashmode:' header -- the caller knows which mode it asked for, so attribute the
+    speeds to it. The all-modes run (``-b``) still switches mode on each 'Hashmode:' header."""
     result: dict[int, float] = {}
     per_device: dict[int, float] = {}
-    mode: int | None = None
+    mode: int | None = default_mode
     for line in text.splitlines():
         s = line.strip()
         hm = _HASHMODE_RE.match(s)
@@ -171,5 +175,25 @@ def benchmark(modes: list[int], timeout: int = 600) -> dict:
             _, out, _ = _run(["-b", "-m", str(mode)], timeout=timeout)
         except (OSError, subprocess.SubprocessError) as exc:
             return {"available": True, "reason": f"benchmark for -m {mode} failed: {exc}", "speeds": speeds}
-        speeds.update(parse_benchmark(out))
+        speeds.update(parse_benchmark(out, default_mode=mode))
     return {"available": True, "reason": "", "speeds": speeds}
+
+
+# Benchmarks are slow (seconds per mode) and stable for a given machine, so cache them for the
+# process lifetime. Both the right-rail benchmark panel and the attack planner read this.
+_bench_cache: dict[int, float] = {}
+
+
+def benchmark_cached(modes: list[int], force: bool = False) -> dict:
+    """Benchmark `modes`, reusing cached speeds. Returns {'available', 'reason',
+    'speeds': {mode: h_per_s|None}}. Only un-cached modes actually invoke hashcat."""
+    todo = [m for m in modes if force or m not in _bench_cache]
+    reason = ""
+    available = is_available()
+    if todo and available:
+        result = benchmark(todo)
+        available = result["available"]
+        reason = result["reason"]
+        _bench_cache.update({m: s for m, s in result["speeds"].items()})
+    return {"available": available, "reason": reason,
+            "speeds": {m: _bench_cache.get(m) for m in modes}}

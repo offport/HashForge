@@ -68,9 +68,26 @@
       </div>
     </div>
 
-    <div class="card next-card">
-      <div class="card-title">Next steps</div>
-      <p class="hint">Confirm/override a mode above, then <b>profile → plan → crack → report</b>. The strategy planner (hardware-tuned ETAs), the live crack over WebSocket, and the client PDF report are the next build-order steps; identification and machine profiling are wired now.</p>
+    <div class="card plan-card" id="planCard" style="display:none;">
+      <div class="plan-eyebrow">Attack plan — tuned to detected hardware</div>
+      <div class="strategy-panel">
+        <div class="strategy-head">
+          <span class="strategy-title">Strategy</span>
+          <span class="strategy-sub">pick one · ETAs use live benchmark</span>
+        </div>
+        <div class="plan-controls">
+          <label class="plan-field">mode<select id="planMode" class="plan-select"></select></label>
+          <label class="plan-field">wordlist<select id="planWordlist" class="plan-select"></select></label>
+          <button class="btn btn-accent btn-sm" id="buildPlan">build plan</button>
+        </div>
+        <div id="planNotes"></div>
+        <div class="strategy-grid" id="strategyGrid"></div>
+        <div class="plan-launch" id="planLaunch" style="display:none;">
+          <button class="btn btn-accent btn-lg" id="launchAttack">Launch attack →</button>
+          <span class="launch-note">writes to <b>potfile</b> · runs locally</span>
+        </div>
+        <div id="crackPanel"></div>
+      </div>
     </div>
 
   </section>
@@ -78,15 +95,33 @@
   <aside class="col-rail">
     <div class="card">
       <div class="card-head">
-        <span class="card-title">Machine profile</span>
+        <span class="card-title">This machine</span>
         <button class="btn btn-ghost btn-sm" id="refreshProfile">refresh</button>
       </div>
-      <div id="profileBody" class="profile"><div class="mono-dim">loading…</div></div>
+      <div id="machineBody" class="profile"><div class="mono-dim">loading…</div></div>
     </div>
 
     <div class="card">
-      <div class="card-title">Wordlists on disk</div>
+      <div class="card-title">Load</div>
+      <div id="loadBody" class="profile"><div class="mono-dim">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Benchmark</span>
+        <button class="btn btn-ghost btn-sm" id="runBenchmark">run</button>
+      </div>
+      <p class="hint" style="margin-bottom:8px;">Live hashcat H/s on this hardware — the numbers behind every ETA.</p>
+      <div id="benchBody" class="profile"><div class="mono-dim">not run yet</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Wordlists on disk</span>
+        <span><label class="btn btn-ghost btn-sm" for="wlUpload">＋ upload</label><input type="file" id="wlUpload" hidden></span>
+      </div>
       <div id="wordlistBody" class="profile"><div class="mono-dim">—</div></div>
+      <div class="status-line" id="uploadStatus"></div>
     </div>
 
     <div class="card">
