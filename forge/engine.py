@@ -15,6 +15,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 
 # hashcat speed units -> multiplier to raw hashes/second.
 _SPEED_UNITS = {"H/s": 1, "kH/s": 1e3, "MH/s": 1e6, "GH/s": 1e9, "TH/s": 1e12, "PH/s": 1e15}
@@ -154,14 +155,53 @@ def _to_int(val: str) -> int | None:
 
 def enumerate_devices() -> dict:
     """Compute-device inventory via ``hashcat -I``. Always returns a dict; 'available' is False with
-    a reason when hashcat is missing or the call fails, so the UI can say so plainly."""
+    a reason when hashcat is missing or the call fails, so the UI can say so plainly.
+
+    Blocking: ``hashcat -I`` initializes the GPU backend, which can take ~30s. Callers that serve a
+    request should use enumerate_devices_cached() instead."""
     if not is_available():
         return {"available": False, "reason": "hashcat is not installed or not on PATH", "devices": []}
     try:
-        _, out, err = _run(["-I"], timeout=30)
+        _, out, err = _run(["-I"], timeout=60)
     except (OSError, subprocess.SubprocessError) as exc:
         return {"available": False, "reason": f"hashcat -I failed: {exc}", "devices": []}
     return {"available": True, "reason": "", "devices": parse_backend_info(out)}
+
+
+# Device inventory is static for a process's lifetime, but `hashcat -I` costs ~30s (GPU backend
+# init). Compute it once, in the background, so no request ever blocks on it.
+_devices_cache: dict | None = None
+_devices_lock = threading.Lock()
+_devices_filling = False
+
+
+def _device_worker() -> None:
+    global _devices_cache, _devices_filling
+    result = enumerate_devices()
+    with _devices_lock:
+        _devices_cache = result
+        _devices_filling = False
+
+
+def enumerate_devices_cached() -> dict:
+    """Non-blocking device inventory. Returns the cached result once ready; on first call it kicks
+    off the (~30s) enumeration in a background thread and reports ``pending: True`` meanwhile, so a
+    profile request returns instantly and the GPU fills in shortly after."""
+    global _devices_filling
+    with _devices_lock:
+        if _devices_cache is not None:
+            return _devices_cache
+        if not is_available():
+            return {"available": False, "reason": "hashcat is not installed or not on PATH", "devices": [], "pending": False}
+        if not _devices_filling:
+            _devices_filling = True
+            threading.Thread(target=_device_worker, name="hf-device-enum", daemon=True).start()
+        return {"available": True, "reason": "detecting compute devices…", "devices": [], "pending": True}
+
+
+def warm_devices() -> None:
+    """Trigger the background device enumeration ahead of the first request (called at startup)."""
+    enumerate_devices_cached()
 
 
 def benchmark(modes: list[int], timeout: int = 600) -> dict:

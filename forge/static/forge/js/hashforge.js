@@ -385,18 +385,24 @@
     table.appendChild(tb);
     container.appendChild(table);
 
+    var actions = document.createElement('div');
+    actions.style.cssText = 'margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;';
     var dl = document.createElement('button');
-    dl.className = 'btn btn-accent btn-sm'; dl.style.marginTop = '12px'; dl.textContent = '↓ download PDF report';
+    dl.className = 'btn btn-accent btn-sm'; dl.textContent = '↓ download PDF report';
     dl.addEventListener('click', function () { downloadReport(s, dl); });
-    container.appendChild(dl);
+    var csv = document.createElement('button');
+    csv.className = 'btn btn-ghost btn-sm'; csv.textContent = '↓ download CSV';
+    csv.addEventListener('click', function () { downloadCsv(s, csv); });
+    actions.appendChild(dl); actions.appendChild(csv);
+    container.appendChild(actions);
   }
 
-  function downloadReport(s, btn) {
-    // assemble findings from identification (type, account) + crack results (plain, strength),
-    // including hashes that stayed uncracked
+  // assemble findings from identification (type, account) + crack results (plain, strength),
+  // including hashes that stayed uncracked
+  function assembleFindings(s) {
     var crackedBy = {};
     s.cracked.forEach(function (c) { crackedBy[c.hash] = c; });
-    var findings = lastCrackData.records
+    return lastCrackData.records
       .filter(function (r) { return r.candidates[0] && r.candidates[0].hashcat_mode === lastPlanMode; })
       .map(function (r) {
         var c = crackedBy[r.value];
@@ -408,23 +414,48 @@
           strength: c ? c.strength : 'uncracked',
         };
       });
+  }
 
+  function saveBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function downloadReport(s, btn) {
+    var label = btn.textContent;
     btn.disabled = true; btn.textContent = 'rendering…';
     fetch('/api/report/', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-      body: JSON.stringify({ title: 'Password Assessment', strategy: s.strategy, findings: findings, elapsed_seconds: s.elapsed_seconds }),
+      body: JSON.stringify({ title: 'Password Assessment', strategy: s.strategy, findings: assembleFindings(s), elapsed_seconds: s.elapsed_seconds }),
     }).then(function (r) {
       if (!r.ok) return r.json().then(function (b) { throw new Error(b.error || 'failed'); });
       return r.blob();
     }).then(function (blob) {
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a'); a.href = url; a.download = 'hashforge-report.pdf';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      btn.disabled = false; btn.textContent = '↓ download PDF report';
+      saveBlob(blob, 'hashforge-report.pdf');
+      btn.disabled = false; btn.textContent = label;
     }).catch(function (e) {
-      btn.disabled = false; btn.textContent = '↓ download PDF report';
+      btn.disabled = false; btn.textContent = label;
       alert('report failed: ' + e.message);
+    });
+  }
+
+  function downloadCsv(s, btn) {
+    var label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'exporting…';
+    fetch('/api/report/csv/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ findings: assembleFindings(s) }),
+    }).then(function (r) {
+      if (!r.ok) return r.json().then(function (b) { throw new Error(b.error || 'failed'); });
+      return r.blob();
+    }).then(function (blob) {
+      saveBlob(blob, 'hashforge-findings.csv');
+      btn.disabled = false; btn.textContent = label;
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = label;
+      alert('CSV export failed: ' + e.message);
     });
   }
 
@@ -529,6 +560,10 @@
     m.appendChild(row('cores', p.cpu.physical_cores + ' phys / ' + p.cpu.logical_cores + ' logical'));
     if (!p.gpu.available) {
       m.appendChild(subLine(p.gpu.reason || 'GPU enumeration needs hashcat'));
+    } else if (p.gpu.pending) {
+      m.appendChild(subLine('detecting compute devices… (first load, ~30s)'));
+      // background enumeration is still running -- re-poll the profile until the GPU appears
+      setTimeout(loadProfile, 4000);
     } else if (!p.gpu.gpus.length) {
       m.appendChild(subLine('no GPU compute devices reported'));
     } else {

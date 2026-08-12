@@ -15,8 +15,14 @@ from . import engine
 
 # Extensions we treat as wordlists when scanning the wordlist dirs.
 _WORDLIST_EXTS = {".txt", ".lst", ".dic", ".wordlist"}
-# Cap line-counting so a multi-GB rockyou-style file doesn't stall the profile request.
-_LINE_COUNT_BYTE_CAP = 64 * 1024 * 1024
+# Count exactly up to this size; above it, estimate from a head sample so a 140MB rockyou still
+# gets a usable line count without a full read stalling the profile request.
+_EXACT_COUNT_CAP = 8 * 1024 * 1024
+_SAMPLE_BYTES = 2 * 1024 * 1024
+
+# (path, size, mtime) -> (lines, exact). A file's line count only changes when the file does, so
+# cache it and skip re-reading unchanged wordlists on every profile load.
+_line_cache: dict = {}
 
 
 def cpu_info() -> dict:
@@ -42,26 +48,41 @@ def memory_info() -> dict:
 def gpu_info() -> dict:
     """GPU inventory, filtered to hashcat's GPU-type devices. Carries the engine's availability flag
     straight through, so 'hashcat not installed' surfaces as a real reason, not an empty list."""
-    info = engine.enumerate_devices()
+    info = engine.enumerate_devices_cached()
     gpus = [d for d in info.get("devices", []) if d.get("type", "").upper() == "GPU"]
-    return {"available": info["available"], "reason": info["reason"], "gpus": gpus}
+    return {"available": info["available"], "reason": info["reason"], "gpus": gpus,
+            "pending": info.get("pending", False)}
 
 
-def _approx_line_count(path: Path, size: int) -> int | None:
-    """Exact newline count for files under the byte cap; None (unknown) for larger files rather
-    than a slow full read of a multi-GB list."""
-    if size > _LINE_COUNT_BYTE_CAP:
-        return None
+def _count_lines(path: Path, size: int) -> tuple:
+    """(lines, exact). Exact newline count for files up to _EXACT_COUNT_CAP; for larger files,
+    estimate by sampling the head and extrapolating by average bytes-per-line -- so even a 140MB
+    rockyou gets a usable count fast, instead of stalling on a full read (or returning None)."""
     try:
+        if size <= _EXACT_COUNT_CAP:
+            with path.open("rb") as fh:
+                return sum(chunk.count(b"\n") for chunk in iter(lambda: fh.read(1024 * 1024), b"")), True
         with path.open("rb") as fh:
-            return sum(chunk.count(b"\n") for chunk in iter(lambda: fh.read(1024 * 1024), b""))
+            sample = fh.read(_SAMPLE_BYTES)
+        newlines = sample.count(b"\n")
+        if newlines == 0:
+            return None, False
+        avg_bytes_per_line = len(sample) / newlines
+        return round(size / avg_bytes_per_line), False
     except OSError:
-        return None
+        return None, False
+
+
+def _cached_count(path: Path, size: int, mtime: float) -> tuple:
+    key = (str(path), size, mtime)
+    if key not in _line_cache:
+        _line_cache[key] = _count_lines(path, size)
+    return _line_cache[key]
 
 
 def wordlists(dirs: list[Path]) -> list[dict]:
     """Scan the configured wordlist directories for candidate files. Returns name, path, size, and
-    an (approximate for huge files) line count."""
+    an (estimated for huge files) line count. Counts are cached per (path, size, mtime)."""
     found: list[dict] = []
     seen: set[Path] = set()
     for d in dirs:
@@ -76,16 +97,16 @@ def wordlists(dirs: list[Path]) -> list[dict]:
                 continue
             seen.add(resolved)
             try:
-                size = child.stat().st_size
+                st = child.stat()
             except OSError:
                 continue
-            count = _approx_line_count(child, size)
+            count, exact = _cached_count(child, st.st_size, st.st_mtime)
             found.append({
                 "name": child.name,
                 "path": str(child),
-                "size_bytes": size,
+                "size_bytes": st.st_size,
                 "lines": count,
-                "lines_exact": count is not None and size <= _LINE_COUNT_BYTE_CAP,
+                "lines_exact": exact,
             })
     return found
 

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -193,6 +193,21 @@ def api_report(request):
         return JsonResponse({"error": str(exc)}, status=500)
     return FileResponse(buf, as_attachment=True, filename="hashforge-report.pdf",
                         content_type="application/pdf")
+
+
+@require_POST
+def api_report_csv(request):
+    """The findings as a downloadable CSV: {"findings": [...]}. Same data as the PDF (§4.6)."""
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (ValueError, AttributeError):
+        return JsonResponse({"error": "invalid request body"}, status=400)
+    findings = payload.get("findings") or []
+    if not findings:
+        return JsonResponse({"error": "no findings to export"}, status=400)
+    resp = HttpResponse(report.build_csv(findings), content_type="text/csv")
+    resp["Content-Disposition"] = 'attachment; filename="hashforge-findings.csv"'
+    return resp
 
 
 @require_POST

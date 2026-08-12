@@ -5,6 +5,9 @@ human-readable output layout -- so they pass whether or not hashcat is installed
 the tests. (hashcat isn't required to develop HashForge; only to actually crack.) The fixtures are
 synthetic examples of the *format*, not captured from a specific hashcat release.
 """
+import time
+from unittest import mock
+
 from django.test import SimpleTestCase
 
 from forge import engine
@@ -115,3 +118,34 @@ class AvailabilityTests(SimpleTestCase):
         result = engine.benchmark([0])
         self.assertIn("available", result)
         self.assertIn("speeds", result)
+
+
+class DeviceCacheTests(SimpleTestCase):
+    def setUp(self):
+        engine._devices_cache = None
+        engine._devices_filling = False
+
+    def tearDown(self):
+        engine._devices_cache = None
+        engine._devices_filling = False
+
+    def test_first_call_is_pending_then_fills_in_background(self):
+        canned = {"available": True, "reason": "", "devices": [{"type": "GPU", "name": "RTX"}]}
+        with mock.patch("forge.engine.is_available", return_value=True), \
+             mock.patch("forge.engine.enumerate_devices", return_value=canned):
+            first = engine.enumerate_devices_cached()
+            self.assertTrue(first["pending"])          # non-blocking: returns immediately
+            self.assertEqual(first["devices"], [])
+            for _ in range(60):                        # let the background worker fill the cache
+                if engine._devices_cache is not None:
+                    break
+                time.sleep(0.05)
+            second = engine.enumerate_devices_cached()
+            self.assertFalse(second.get("pending", False))
+            self.assertEqual(second["devices"][0]["name"], "RTX")
+
+    def test_unavailable_is_not_pending(self):
+        with mock.patch("forge.engine.is_available", return_value=False):
+            r = engine.enumerate_devices_cached()
+        self.assertFalse(r["available"])
+        self.assertFalse(r["pending"])

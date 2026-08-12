@@ -7,6 +7,7 @@ written to disk here.
 """
 from __future__ import annotations
 
+import csv
 import html
 import io
 from datetime import datetime, timezone
@@ -36,6 +37,24 @@ table.data td { padding: 5pt 7pt; border-bottom: 0.5pt solid #e5e5e5; vertical-a
 
 def _esc(s) -> str:
     return html.escape(str(s if s is not None else ""))
+
+
+def build_csv(findings: list[dict]) -> str:
+    """The findings as CSV (username, hash, type, plaintext, strength) for import into a
+    spreadsheet or another tool. Same data as the PDF, minus the presentation."""
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["username", "hash", "type", "plaintext", "strength"])
+    for f in findings:
+        cracked = f.get("plain") is not None
+        writer.writerow([
+            f.get("username", ""),
+            f.get("hash", ""),
+            f.get("type", ""),
+            f.get("plain") if cracked else "",
+            f.get("strength") or ("cracked" if cracked else "uncracked"),
+        ])
+    return buf.getvalue()
 
 
 def _fmt_duration(secs) -> str:

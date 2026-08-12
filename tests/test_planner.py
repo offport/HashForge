@@ -55,6 +55,19 @@ class PlanTests(SimpleTestCase):
     def test_three_strategies_always(self):
         self.assertEqual(len(planner.plan(1000, 1e9, 1000)["strategies"]), 3)
 
+    def test_full_rockyou_scale_wordlist_gives_real_eta(self):
+        # 14.3M-line rockyou at MD5/60GH/s -> wordlist+rules must produce a concrete ETA, not the
+        # "pick a wordlist" placeholder (regression: a huge wordlist with no line count broke this).
+        p = planner.plan(0, 60e9, 14_344_391)
+        wr = [s for s in p["strategies"] if s["id"] == "wordlist_rules"][0]
+        self.assertTrue(wr["available"])
+        self.assertNotEqual(wr["eta"], "pick a wordlist")
+        self.assertGreater(wr["keyspace"], 14_000_000)  # lines x best64 rules
+
+    def test_zero_lines_treated_as_no_wordlist(self):
+        wr = [s for s in planner.plan(0, 60e9, 0)["strategies"] if s["id"] == "wordlist_rules"][0]
+        self.assertFalse(wr["available"])
+
 
 class BenchmarkCacheTests(SimpleTestCase):
     def test_cached_after_first_call(self):

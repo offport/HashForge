@@ -22,4 +22,5 @@ urlpatterns = [
     path("api/crack/", views.api_crack, name="crack"),
     path("api/crack/status/", views.api_crack_status, name="crack_status"),
     path("api/report/", views.api_report, name="report"),
+    path("api/report/csv/", views.api_report_csv, name="report_csv"),
 ]

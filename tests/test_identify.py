@@ -58,6 +58,57 @@ class SingleHashTests(SimpleTestCase):
         self.assertEqual(c[0].category, "unknown")
 
 
+class MoreFormatTests(SimpleTestCase):
+    """Broader coverage of the prefixed/structured formats and bare-hex lengths."""
+    def _top(self, h):
+        return identify.identify_hash(h)[0]
+
+    def test_sha256crypt(self):
+        h = "$5$rounds=5000$GX7BopJZJxPc/KEK$le16UF8I2Anb.rOrn22AUPWvzUETDGefUmAV8AZkGcD"
+        self.assertEqual(self._top(h).hashcat_mode, 7400)
+
+    def test_apache_apr1(self):
+        self.assertEqual(self._top("$apr1$71850310$gh9m4xcAn3MGxogwX/ztb.").hashcat_mode, 1600)
+
+    def test_phpass(self):
+        self.assertEqual(self._top("$P$984478476IagS59wHZvyQMArzfx58u.").hashcat_mode, 400)
+
+    def test_django_pbkdf2(self):
+        self.assertEqual(self._top("pbkdf2_sha256$260000$abc$Zm9vYmFy").hashcat_mode, 10000)
+
+    def test_ldap_ssha(self):
+        self.assertEqual(self._top("{SSHA}0r0Yssm2i7Xm3Ad5cSlXH7oq/kMcnMbW").hashcat_mode, 111)
+
+    def test_wpa_22000(self):
+        self.assertEqual(self._top("WPA*01*abc*def").hashcat_mode, 22000)
+
+    def test_kerberos_tgs(self):
+        self.assertEqual(self._top("$krb5tgs$23$*user$realm*$abcdef0123").hashcat_mode, 13100)
+
+    def test_kerberos_asrep(self):
+        self.assertEqual(self._top("$krb5asrep$23$user@realm:abcdef").hashcat_mode, 18200)
+
+    def test_cisco_type9(self):
+        self.assertEqual(self._top("$9$abcdefghijklmnop").hashcat_mode, 9300)
+
+    def test_bare_128hex_is_sha512(self):
+        self.assertEqual(self._top("a" * 128).hashcat_mode, 1700)
+
+    def test_bare_56hex_is_sha224(self):
+        self.assertEqual(self._top("a" * 56).hashcat_mode, 1300)
+
+    def test_bare_96hex_is_sha384(self):
+        self.assertEqual(self._top("a" * 96).hashcat_mode, 10800)
+
+    def test_bare_16hex_low_confidence(self):
+        c = identify.identify_hash("a" * 16)
+        self.assertLess(c[0].confidence, 0.5)
+
+    def test_ntlm_ranks_high_in_32hex(self):
+        names = [x.name for x in identify.identify_hash("b4b9b02e6f09a9bd760f388b67351e2b")]
+        self.assertIn("NTLM", names)
+
+
 class DumpParsingTests(SimpleTestCase):
     def test_sample_dump_summary_and_count(self):
         res = identify.identify_dump(SAMPLE)
