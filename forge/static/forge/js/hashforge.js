@@ -409,23 +409,49 @@
   }
 
   // ---- benchmark panel ----
-  document.getElementById('runBenchmark').addEventListener('click', function () {
+  var BENCH_NAMES = { 0: 'MD5', 100: 'SHA-1', 1000: 'NTLM', 1400: 'SHA-256', 1700: 'SHA-512', 3200: 'bcrypt', 1800: 'sha512crypt', 500: 'md5crypt', 22000: 'WPA' };
+  var runBenchBtn = document.getElementById('runBenchmark');
+  runBenchBtn.addEventListener('click', runBenchmark);
+
+  function runBenchmark() {
+    // Benchmark one mode per request so the bar can fill as each finishes (a single call would
+    // block opaquely for the whole set). Each mode is cached server-side after its first run.
     var modes = lastModes.length ? lastModes : [0, 100, 1000, 1400, 3200]; // MD5, SHA1, NTLM, SHA256, bcrypt
     var body = document.getElementById('benchBody');
-    body.innerHTML = '<div class="mono-dim">benchmarking ' + modes.length + ' mode(s)… this runs hashcat and can take a minute</div>';
-    fetch('/api/benchmark/', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-      body: JSON.stringify({ modes: modes }),
-    }).then(function (r) { return r.json(); }).then(function (res) {
-      body.innerHTML = '';
-      if (!res.available) { body.innerHTML = '<div class="prof-sub">' + esc(res.reason || 'hashcat not available') + '</div>'; return; }
-      var names = { 0: 'MD5', 100: 'SHA-1', 1000: 'NTLM', 1400: 'SHA-256', 1700: 'SHA-512', 3200: 'bcrypt', 1800: 'sha512crypt', 22000: 'WPA' };
-      Object.keys(res.speeds).forEach(function (mode) {
-        var hs = res.speeds[mode];
-        body.appendChild(row((names[mode] || ('-m ' + mode)), hs ? fmtHs(hs) : 'n/a'));
+    body.innerHTML = '';
+    var label = document.createElement('div'); label.className = 'mono-dim';
+    var bar = document.createElement('div'); bar.className = 'benchbar'; var fill = document.createElement('span'); bar.appendChild(fill);
+    var out = document.createElement('div'); out.className = 'profile'; out.style.marginTop = '10px';
+    body.appendChild(label); body.appendChild(bar); body.appendChild(out);
+    runBenchBtn.disabled = true;
+
+    var i = 0, unavailable = false;
+    function next() {
+      if (i >= modes.length || unavailable) {
+        fill.style.width = '100%';
+        label.className = 'mono-dim';
+        label.textContent = unavailable ? '' : 'done · ' + modes.length + ' mode' + (modes.length === 1 ? '' : 's') + ' benchmarked';
+        runBenchBtn.disabled = false;
+        return;
+      }
+      var mode = modes[i];
+      var name = BENCH_NAMES[mode] || ('-m ' + mode);
+      label.textContent = 'benchmarking ' + name + ' (-m ' + mode + ') · ' + (i + 1) + '/' + modes.length + '…';
+      fetch('/api/benchmark/', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ modes: [mode] }),
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res.available) { unavailable = true; label.className = 'prof-sub'; label.textContent = res.reason || 'hashcat not available'; }
+        else { var hs = res.speeds[mode]; out.appendChild(row(name, hs ? fmtHs(hs) : 'n/a')); }
+        i++;
+        fill.style.width = Math.round(i / modes.length * 100) + '%';
+        next();
+      }).catch(function () {
+        label.className = 'err-line'; label.textContent = 'benchmark failed at ' + name; runBenchBtn.disabled = false;
       });
-    }).catch(function () { body.innerHTML = '<div class="err-line">benchmark failed</div>'; });
-  });
+    }
+    next();
+  }
 
   // ---- bring your own wordlist ----
   document.getElementById('wlUpload').addEventListener('change', function (e) {
