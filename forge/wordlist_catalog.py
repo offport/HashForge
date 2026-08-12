@@ -15,6 +15,16 @@ _NAIVE = "https://github.com/brannondorsey/naive-hashcat"
 
 CATALOG: list[dict] = [
     {
+        "id": "worst-500",
+        "name": "500 worst passwords",
+        "filename": "500-worst-passwords.txt",
+        "description": "The classic 500-worst list. Tiny; an instant sanity check for the most obvious creds.",
+        "repo": "danielmiessler/SecLists",
+        "repo_url": _SECLISTS,
+        "url": f"{_SECLISTS_RAW}/Common-Credentials/500-worst-passwords.txt",
+        "size": 3491,
+    },
+    {
         "id": "xato-top-10k",
         "name": "xato-net — top 10,000",
         "filename": "xato-net-10-million-passwords-10000.txt",
@@ -23,6 +33,26 @@ CATALOG: list[dict] = [
         "repo_url": _SECLISTS,
         "url": f"{_SECLISTS_RAW}/Common-Credentials/xato-net-10-million-passwords-10000.txt",
         "size": 76497,
+    },
+    {
+        "id": "darkweb2017-top10k",
+        "name": "DarkWeb 2017 — top 10,000",
+        "filename": "darkweb2017_top-10000.txt",
+        "description": "10k most common passwords found in dark-web dumps (2017). A staple quick list.",
+        "repo": "danielmiessler/SecLists",
+        "repo_url": _SECLISTS,
+        "url": f"{_SECLISTS_RAW}/Common-Credentials/darkweb2017_top-10000.txt",
+        "size": 82603,
+    },
+    {
+        "id": "probable-top12k",
+        "name": "Probable-Wordlists — top 12,000",
+        "filename": "probable-v2_top-12000.txt",
+        "description": "The Probable-Wordlists project's top 12k — real-world passwords ranked by likelihood.",
+        "repo": "danielmiessler/SecLists",
+        "repo_url": _SECLISTS,
+        "url": f"{_SECLISTS_RAW}/Common-Credentials/probable-v2_top-12000.txt",
+        "size": 100206,
     },
     {
         "id": "rockyou-75",

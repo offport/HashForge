@@ -24,16 +24,28 @@ DEBUG = os.environ.get("HASHFORGE_DEBUG", "1") == "1"
 # Loopback only. Add a Tailscale/LAN name here explicitly if you ever (deliberately) widen it.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
+# First-login bootstrap: while zero users exist, the login page shows these as a hint and accepts
+# them once to create the first account. Override for anything real; change/delete it immediately
+# after first login regardless (see README §User management).
+BOOTSTRAP_USERNAME = os.environ.get("HASHFORGE_BOOTSTRAP_USERNAME", "admin")
+BOOTSTRAP_PASSWORD = os.environ.get("HASHFORGE_BOOTSTRAP_PASSWORD", "hashforge")
+
 INSTALLED_APPS = [
+    "django.contrib.auth",
     "django.contrib.contenttypes",
+    "django.contrib.sessions",
     "django.contrib.staticfiles",
     "forge",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Everything requires login by default; public views opt out with @login_not_required.
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -44,9 +56,25 @@ TEMPLATES = [
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": ["django.template.context_processors.csrf"]},
+        "OPTIONS": {"context_processors": [
+            "django.template.context_processors.request",
+            "django.template.context_processors.csrf",
+            "django.contrib.auth.context_processors.auth",
+        ]},
     },
 ]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+]
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "index"
+LOGOUT_REDIRECT_URL = "login"
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
 WSGI_APPLICATION = "config.wsgi.application"
 

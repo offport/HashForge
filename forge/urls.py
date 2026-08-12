@@ -1,11 +1,15 @@
 from django.urls import path
 
-from . import views
-
-app_name = "forge"
+from . import accounts, views
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("login/", accounts.login_view, name="login"),
+    path("logout/", accounts.logout_view, name="logout"),
+    path("users/", accounts.users_view, name="users"),
+    path("users/create/", accounts.create_user, name="user_create"),
+    path("users/delete/", accounts.delete_user, name="user_delete"),
+    path("users/reset/", accounts.reset_password, name="user_reset"),
     path("api/identify/", views.api_identify, name="identify"),
     path("api/profile/", views.api_profile, name="profile"),
     path("api/hashcat/", views.api_hashcat, name="hashcat"),

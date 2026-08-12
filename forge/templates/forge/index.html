@@ -17,6 +17,9 @@
   </div>
   <div class="topbar-right">
     <span class="chip" id="hashcatChip"><span class="chip-dot"></span>hashcat: checking…</span>
+    <a class="btn btn-ghost btn-sm" href="{% url 'users' %}">users</a>
+    <span class="chip">{{ request.user.username }}</span>
+    <form method="post" action="{% url 'logout' %}" style="display:inline;">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">log out</button></form>
   </div>
 </header>
 

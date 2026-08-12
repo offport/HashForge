@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.test import SimpleTestCase
+from .authbase import AuthedTestCase
 
 from forge import downloads, wordlist_catalog
 
@@ -76,7 +77,7 @@ class DownloadManagerTests(SimpleTestCase):
         self.assertIsNone(downloads.get_progress("nope-nope"))
 
 
-class EndpointTests(SimpleTestCase):
+class EndpointTests(AuthedTestCase):
     def test_catalog_endpoint_flags_on_disk(self):
         resp = self.client.get("/api/wordlists/catalog/")
         self.assertEqual(resp.status_code, 200)

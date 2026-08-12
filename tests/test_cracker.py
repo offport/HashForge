@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from django.test import SimpleTestCase
+from .authbase import AuthedTestCase
 
 from forge import cracker
 
@@ -85,7 +86,7 @@ class ReadCrackedTests(SimpleTestCase):
         self.assertEqual(cracker._read_cracked(Path("/no/such/p.pot"), ["x"], "wordlist_rules"), [])
 
 
-class EndpointValidationTests(SimpleTestCase):
+class EndpointValidationTests(AuthedTestCase):
     def test_missing_hashes(self):
         resp = self.client.post("/api/crack/", data={"mode": 0, "strategy": "wordlist_rules", "hashes": []},
                                 content_type="application/json")

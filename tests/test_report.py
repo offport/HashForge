@@ -1,5 +1,6 @@
 """PDF report tests (§4.6)."""
 from django.test import SimpleTestCase
+from .authbase import AuthedTestCase
 
 from forge import report
 
@@ -33,7 +34,7 @@ class BuildReportTests(SimpleTestCase):
         self.assertTrue(buf.read().startswith(b"%PDF"))
 
 
-class ReportEndpointTests(SimpleTestCase):
+class ReportEndpointTests(AuthedTestCase):
     def test_endpoint_returns_pdf(self):
         resp = self.client.post("/api/report/", data={"title": "T", "strategy": "wordlist_rules", "findings": FINDINGS},
                                 content_type="application/json")

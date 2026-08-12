@@ -2,6 +2,7 @@
 from unittest import mock
 
 from django.test import SimpleTestCase
+from .authbase import AuthedTestCase
 
 from forge import install_help
 
@@ -47,7 +48,7 @@ class StatusShapeTests(SimpleTestCase):
                 self.assertTrue(step["note"])
 
 
-class EndpointTests(SimpleTestCase):
+class EndpointTests(AuthedTestCase):
     def test_hashcat_endpoint_returns_status(self):
         with mock.patch("forge.install_help.engine.version", return_value=None), \
              mock.patch("forge.install_help.engine.hashcat_path", return_value=None):

@@ -2,6 +2,7 @@
 from unittest import mock
 
 from django.test import SimpleTestCase
+from .authbase import AuthedTestCase
 
 from forge import planner
 
@@ -69,7 +70,7 @@ class BenchmarkCacheTests(SimpleTestCase):
         self.assertEqual(bench.call_count, 1)
 
 
-class EndpointTests(SimpleTestCase):
+class EndpointTests(AuthedTestCase):
     def test_plan_endpoint(self):
         with mock.patch("forge.engine.benchmark_cached", return_value={"available": True, "reason": "", "speeds": {0: 6e10}}):
             resp = self.client.post("/api/plan/", data={"mode": 0, "wordlist_lines": 1000000},

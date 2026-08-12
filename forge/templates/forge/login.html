@@ -1,0 +1,43 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HashForge — sign in</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'forge/css/ops-line.css' %}">
+</head>
+<body class="auth-body">
+<div class="auth-wrap">
+  <div class="auth-brand">
+    <span class="brand-mark"></span>
+    <span class="brand-name">Hash<b>Forge</b></span>
+  </div>
+  <div class="card auth-card">
+    <div class="card-title">Sign in</div>
+
+    {% if error %}<div class="err-line auth-err">{{ error }}</div>{% endif %}
+
+    {% if hint %}
+    <div class="auth-hint">
+      <div class="auth-hint-title">First-run login</div>
+      No users exist yet. Sign in with the default credentials below to create the first account,
+      then change or delete it right away.
+      <div class="auth-hint-creds">
+        user <b>{{ hint.username }}</b> · pass <b>{{ hint.password }}</b>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}" class="auth-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label><span>Username</span><input type="text" name="username" autocomplete="username" autofocus required></label>
+      <label><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn btn-accent btn-lg">Sign in</button>
+    </form>
+  </div>
+  <div class="auth-foot mono-dim">local-only · authorized engagements only</div>
+</div>
+</body>
+</html>
