@@ -11,6 +11,7 @@ whereas the machine-readable column order has shifted between releases.
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -36,12 +37,17 @@ def is_available() -> bool:
 
 def _run(args: list[str], timeout: int = 120) -> tuple[int, str, str]:
     """Run hashcat with args, return (returncode, stdout, stderr). Raises FileNotFoundError if the
-    binary isn't on PATH -- callers gate on is_available() first."""
+    binary isn't on PATH -- callers gate on is_available() first.
+
+    cwd is set to hashcat's own install directory: hashcat resolves its OpenCL kernels, hcstat2,
+    and module files relative to the *current working directory*, not the binary path, so running
+    it from anywhere else fails with "./OpenCL/: No such file or directory"."""
     path = hashcat_path()
     if not path:
         raise FileNotFoundError("hashcat not found on PATH")
     proc = subprocess.run(
         [path, *args], capture_output=True, text=True, timeout=timeout,
+        cwd=os.path.dirname(path) or None,
     )
     return proc.returncode, proc.stdout, proc.stderr
 

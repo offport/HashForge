@@ -156,15 +156,6 @@
   }
 
   function renderProfile(p) {
-    // hashcat status chip
-    if (p.hashcat.available) {
-      hashcatChip.className = 'chip ok';
-      hashcatChip.innerHTML = '<span class="chip-dot"></span>hashcat: ' + esc(p.hashcat.version || 'available');
-    } else {
-      hashcatChip.className = 'chip off';
-      hashcatChip.innerHTML = '<span class="chip-dot"></span>hashcat: not installed';
-    }
-
     var body = document.getElementById('profileBody');
     body.innerHTML = '';
     body.appendChild(row('platform', p.platform));
@@ -232,7 +223,174 @@
   function mb(bytes) { return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : (bytes / 1024).toFixed(0) + ' KB'; }
   function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+  // ---- hashcat status + install guidance ----
+  var installCard = document.getElementById('installCard');
+  document.getElementById('recheckHashcat').addEventListener('click', function () {
+    hashcatChip.className = 'chip';
+    hashcatChip.innerHTML = '<span class="chip-dot"></span>hashcat: re-checking…';
+    loadHashcat();
+    loadProfile();  // GPU list depends on hashcat too
+  });
+
+  function loadHashcat() {
+    fetch('/api/hashcat/').then(function (r) { return r.json(); })
+      .then(renderHashcat).catch(function () {
+        hashcatChip.className = 'chip off';
+        hashcatChip.innerHTML = '<span class="chip-dot"></span>hashcat: check failed';
+      });
+  }
+
+  function renderHashcat(s) {
+    if (s.available) {
+      hashcatChip.className = 'chip ok';
+      hashcatChip.innerHTML = '<span class="chip-dot"></span>hashcat: ' + esc(s.version || 'available');
+      installCard.style.display = 'none';
+      return;
+    }
+    hashcatChip.className = 'chip off';
+    hashcatChip.innerHTML = '<span class="chip-dot"></span>hashcat: not installed';
+
+    // populate + show the install panel for the detected OS
+    var os = s.install.detected_os;
+    var opt = s.install.options[os] || s.install.options.linux;
+    document.getElementById('installOsLabel').textContent = opt.label;
+    document.getElementById('hashcatDocs').href = s.docs_url;
+
+    var steps = document.getElementById('installSteps');
+    steps.innerHTML = '';
+    opt.steps.forEach(function (step, i) {
+      var wrap = document.createElement('div');
+      wrap.className = 'install-step';
+      var note = document.createElement('div');
+      note.className = 'install-note';
+      note.textContent = (i + 1) + '. ' + step.note;
+      var row = document.createElement('div');
+      row.className = 'install-cmd-row';
+      var code = document.createElement('code');
+      code.className = 'install-cmd';
+      code.textContent = step.cmd;
+      var copy = document.createElement('button');
+      copy.className = 'btn btn-ghost btn-sm';
+      copy.textContent = 'copy';
+      copy.addEventListener('click', function () {
+        navigator.clipboard.writeText(step.cmd).then(function () {
+          copy.textContent = 'copied';
+          setTimeout(function () { copy.textContent = 'copy'; }, 1200);
+        });
+      });
+      row.appendChild(code);
+      row.appendChild(copy);
+      wrap.appendChild(note);
+      wrap.appendChild(row);
+      steps.appendChild(wrap);
+    });
+    installCard.style.display = '';
+  }
+
+  // ---- downloadable wordlist catalog ----
+  document.getElementById('refreshCatalog').addEventListener('click', loadCatalog);
+
+  function loadCatalog() {
+    fetch('/api/wordlists/catalog/').then(function (r) { return r.json(); })
+      .then(renderCatalog).catch(function () {
+        document.getElementById('catalogBody').innerHTML = '<div class="err-line">catalog unavailable</div>';
+      });
+  }
+
+  function renderCatalog(data) {
+    var body = document.getElementById('catalogBody');
+    body.innerHTML = '';
+    data.entries.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'cat-row';
+
+      var head = document.createElement('div');
+      head.className = 'cat-head';
+      var name = document.createElement('span'); name.className = 'cat-name'; name.textContent = e.name;
+      var size = document.createElement('span'); size.className = 'cat-size'; size.textContent = fmtBytes(e.size);
+      head.appendChild(name); head.appendChild(size);
+
+      var meta = document.createElement('div'); meta.className = 'cat-meta';
+      meta.textContent = e.description;
+
+      var srcRow = document.createElement('div'); srcRow.className = 'cat-src';
+      var link = document.createElement('a');
+      link.href = e.repo_url; link.target = '_blank'; link.rel = 'noopener';
+      link.className = 'cat-link'; link.textContent = e.repo;
+      srcRow.appendChild(link);
+
+      var action = document.createElement('div'); action.className = 'cat-action';
+      if (e.downloaded) {
+        var done = document.createElement('span'); done.className = 'cat-done'; done.textContent = '✓ on disk';
+        action.appendChild(done);
+      } else {
+        var btn = document.createElement('button'); btn.className = 'btn btn-accent btn-sm'; btn.textContent = 'load';
+        btn.addEventListener('click', function () { startDownload(e, row, btn); });
+        action.appendChild(btn);
+      }
+      srcRow.appendChild(action);
+
+      row.appendChild(head); row.appendChild(meta); row.appendChild(srcRow);
+      body.appendChild(row);
+    });
+  }
+
+  function startDownload(entry, row, btn) {
+    btn.disabled = true; btn.textContent = 'starting…';
+    // progress bar
+    var bar = document.createElement('div'); bar.className = 'cat-progress';
+    var fill = document.createElement('span'); bar.appendChild(fill);
+    var stat = document.createElement('div'); stat.className = 'cat-progress-stat mono-dim'; stat.textContent = 'connecting…';
+    row.appendChild(bar); row.appendChild(stat);
+
+    fetch('/api/wordlists/download/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ id: entry.id }),
+    }).then(function (r) {
+      return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || 'failed'); return b; });
+    }).then(function (b) {
+      pollProgress(b.job_id, fill, stat, btn);
+    }).catch(function (e) {
+      stat.className = 'err-line'; stat.textContent = e.message; btn.disabled = false; btn.textContent = 'load';
+    });
+  }
+
+  function pollProgress(jobId, fill, stat, btn) {
+    var timer = setInterval(function () {
+      fetch('/api/wordlists/progress/?job=' + encodeURIComponent(jobId)).then(function (r) { return r.json(); })
+        .then(function (p) {
+          if (p.status === 'error') {
+            clearInterval(timer);
+            stat.className = 'err-line'; stat.textContent = 'download failed: ' + p.error;
+            btn.disabled = false; btn.textContent = 'retry';
+            return;
+          }
+          var pct = p.total > 0 ? Math.min(100, Math.round(p.downloaded / p.total * 100)) : 0;
+          fill.style.width = pct + '%';
+          stat.textContent = fmtBytes(p.downloaded) + (p.total ? ' / ' + fmtBytes(p.total) + ' · ' + pct + '%' : '');
+          if (p.status === 'done') {
+            clearInterval(timer);
+            fill.style.width = '100%';
+            stat.textContent = '✓ downloaded ' + fmtBytes(p.total);
+            loadCatalog();   // mark as on-disk
+            loadProfile();   // refresh the on-disk wordlist list
+          }
+        }).catch(function () { clearInterval(timer); stat.className = 'err-line'; stat.textContent = 'lost progress'; });
+    }, 400);
+  }
+
+  function fmtBytes(n) {
+    if (!n) return '—';
+    if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(0) + ' KB';
+    return n + ' B';
+  }
+
   // init
   updateLineCount();
+  loadHashcat();
   loadProfile();
+  loadCatalog();
 })();

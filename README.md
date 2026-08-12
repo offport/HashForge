@@ -16,10 +16,12 @@ Build-order steps (per the spec §7). This is an incremental build:
 
 | Step | What | State |
 |------|------|-------|
-| 1 | hashcat wrapper — device enumeration + benchmark parse (`forge/engine.py`) | **done** (parsers tested; live calls need hashcat installed) |
+| 1 | hashcat wrapper — device enumeration + benchmark parse (`forge/engine.py`) | **done** (verified live against a real GPU) |
+| — | hashcat auto-detect + in-app install guidance (`forge/install_help.py`) | **done** |
 | 2 | identification classifier — ranked candidates + `-m` mapping (`forge/identify.py`) | **done** |
 | 3 | tab UI — input + identify (`templates/`, `static/`) | **done** |
 | 4 | machine profiling — CPU/RAM/GPU/wordlists (`forge/hardware.py`) | **done** |
+| — | downloadable wordlist catalog with live progress (`forge/wordlist_catalog.py`, `downloads.py`) | **done** |
 | 5 | strategy planner — benchmark × keyspace → ETAs | next |
 | 6 | live crack over a Channels WebSocket | next |
 | 7 | results table + strength rating | next |
@@ -42,15 +44,27 @@ right rail shows the live machine profile and any wordlists on disk.
 ### The cracking engine
 
 The identify + profile features work with **no external tools**. Actual cracking (steps 5–8) needs
-the **hashcat** binary on `PATH` — install it from your OS package manager or
-<https://hashcat.net>. HashForge detects its presence and reports it in the header; without it,
-GPU enumeration and benchmarks are unavailable but everything else works.
+the **hashcat** binary on `PATH`. HashForge **detects it automatically** — the header shows its
+status, and when it's missing an in-app panel gives the exact per-OS install commands (with copy
+buttons and a re-check button). Detection is an *active* check (`hashcat --version` actually runs),
+not just a PATH lookup.
+
+> hashcat resolves its OpenCL kernels relative to the current working directory, so HashForge
+> always invokes it with `cwd` set to hashcat's own install folder — otherwise it fails with
+> `./OpenCL/: No such file or directory`.
 
 ### Wordlists
 
-Drop `rockyou.txt` and friends into `data/wordlists/`, or point `HASHFORGE_WORDLIST_DIRS` (an
-`os.pathsep`-separated list of directories) at your existing collection. They're scanned for the
-profile display and gitignored — never committed.
+Two ways to get lists into `data/wordlists/`:
+
+- **In-app catalog** — the right rail lists famous wordlists (rockyou, xato-net top-N, NCSC,
+  SecLists) from trusted GitHub sources with their size and repo link. Click **load** to download
+  with a live progress bar. The server only ever fetches from that pinned allowlist (a catalog
+  `id`, never a client-supplied URL — no SSRF surface).
+- **Manually** — drop files into `data/wordlists/`, or point `HASHFORGE_WORDLIST_DIRS` (an
+  `os.pathsep`-separated list of directories) at your existing collection.
+
+Either way they're scanned for the profile display and gitignored — never committed.
 
 ## Layout
 

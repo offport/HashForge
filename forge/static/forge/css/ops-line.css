@@ -76,6 +76,16 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .row-malformed td { opacity: .6; }
 .badge-unrec { color: var(--red); font-family: var(--mono); font-size: 11px; }
 
+/* install-guidance panel */
+.install-card { border-color: rgba(245,158,11,.4); background: linear-gradient(180deg, var(--amber-soft), var(--panel)); }
+.install-card .card-title { color: var(--amber); }
+.install-step { margin-bottom: 12px; }
+.install-step:last-child { margin-bottom: 0; }
+.install-note { font-size: 12px; color: var(--body); margin-bottom: 5px; }
+.install-cmd-row { display: flex; align-items: stretch; gap: 8px; }
+.install-cmd { flex: 1; min-width: 0; background: var(--sub); border: 1px solid var(--border); border-radius: 5px; padding: 8px 11px; color: var(--text); font-family: var(--mono); font-size: 11.5px; overflow-x: auto; white-space: pre; }
+.install-cmd-row .btn { flex: none; }
+
 /* right rail profile */
 .profile { display: grid; gap: 10px; }
 .prof-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; }
@@ -90,3 +100,19 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .wl-row:last-child { border-bottom: none; }
 .wl-name { color: var(--body); word-break: break-all; }
 .wl-meta { color: var(--muted); white-space: nowrap; }
+
+/* downloadable catalog */
+.cat-row { border: 1px solid var(--border); border-radius: 6px; padding: 10px 11px; margin-bottom: 9px; background: var(--panel-2); }
+.cat-row:last-child { margin-bottom: 0; }
+.cat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cat-name { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.cat-size { font-family: var(--mono); font-size: 11px; color: var(--amber); white-space: nowrap; }
+.cat-meta { font-size: 11px; color: var(--muted); line-height: 1.5; margin: 5px 0 8px; }
+.cat-src { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cat-link { font-family: var(--mono); font-size: 10.5px; color: var(--blue); text-decoration: none; word-break: break-all; }
+.cat-link:hover { text-decoration: underline; }
+.cat-done { font-family: var(--mono); font-size: 11px; color: var(--green); }
+.cat-progress { height: 5px; border-radius: 3px; background: var(--sub); overflow: hidden; margin-top: 9px; }
+.cat-progress > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .3s ease; }
+.cat-progress-stat { margin-top: 5px; }
+

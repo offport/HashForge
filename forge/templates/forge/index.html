@@ -28,6 +28,16 @@
 
   <section class="col-main">
 
+    <div class="card install-card" id="installCard" style="display:none;">
+      <div class="card-head">
+        <span class="card-title">⚠ hashcat not detected</span>
+        <button class="btn btn-ghost btn-sm" id="recheckHashcat">re-check</button>
+      </div>
+      <p class="hint">Identification and machine profiling work without it, but <b>cracking needs the hashcat binary on <code>PATH</code></b>. Install it for <b id="installOsLabel">your OS</b>, open a new terminal, then re-check:</p>
+      <div id="installSteps"></div>
+      <p class="hint" style="margin-top:12px;margin-bottom:0;">More: <a id="hashcatDocs" href="https://hashcat.net/hashcat/" target="_blank" rel="noopener">hashcat.net</a></p>
+    </div>
+
     <div class="card" id="inputCard">
       <div class="card-head">
         <span class="card-title">1 · Input</span>
@@ -77,6 +87,15 @@
     <div class="card">
       <div class="card-title">Wordlists on disk</div>
       <div id="wordlistBody" class="profile"><div class="mono-dim">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Download wordlists</span>
+        <button class="btn btn-ghost btn-sm" id="refreshCatalog">refresh</button>
+      </div>
+      <p class="hint" style="margin-bottom:10px;">Famous lists from trusted GitHub sources — click <b>load</b> to download into <code>data/wordlists/</code>.</p>
+      <div id="catalogBody"><div class="mono-dim">loading…</div></div>
     </div>
   </aside>
 
