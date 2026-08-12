@@ -145,20 +145,23 @@
 
   function setupPlan(data) {
     lastCrackData = data;
-    // distinct, real hashcat modes among the top candidates
-    var modes = [];
+    // distinct hashcat modes among the top candidates, with a count of how many hashes each covers
+    var seen = {};      // mode -> {mode, name, count}
+    var order = [];     // preserve first-seen order
     data.records.forEach(function (rec) {
       var top = rec.candidates[0];
-      if (top && top.hashcat_mode !== null && modes.indexOf(top.hashcat_mode) === -1) {
-        modes.push({ mode: top.hashcat_mode, name: top.name });
-      }
+      if (!top || top.hashcat_mode === null) return;
+      if (!seen[top.hashcat_mode]) { seen[top.hashcat_mode] = { mode: top.hashcat_mode, name: top.name, count: 0 }; order.push(top.hashcat_mode); }
+      seen[top.hashcat_mode].count++;
     });
-    lastModes = modes.map(function (m) { return m.mode; });
+    var modes = order.map(function (k) { return seen[k]; });
+    lastModes = order.slice();
     var sel = document.getElementById('planMode');
     sel.innerHTML = '';
     modes.forEach(function (m) {
       var o = document.createElement('option');
-      o.value = m.mode; o.textContent = '-m ' + m.mode + ' · ' + m.name;
+      o.value = m.mode;
+      o.textContent = '-m ' + m.mode + ' · ' + m.name + ' (' + m.count + ' hash' + (m.count === 1 ? '' : 'es') + ')';
       sel.appendChild(o);
     });
     populateWordlistSelect();
@@ -192,19 +195,38 @@
 
   document.getElementById('buildPlan').addEventListener('click', buildPlan);
 
+  var buildBtn = document.getElementById('buildPlan');
+
   function buildPlan() {
     var mode = parseInt(document.getElementById('planMode').value, 10);
     var wlSel = document.getElementById('planWordlist');
     var wordlistLines = parseInt(wlSel.value, 10) || null;
     lastPlanMode = mode;
-    var grid = document.getElementById('strategyGrid');
-    grid.innerHTML = '<div class="mono-dim">benchmarking -m ' + mode + ' on this hardware… (first run per mode can take a bit)</div>';
     document.getElementById('planLaunch').style.display = 'none';
+
+    // Benchmarking has no incremental progress (hashcat returns one number at the end), so show an
+    // indeterminate bar + live elapsed timer instead of a fake percentage. It's a one-time cost per
+    // mode — the result is cached, so re-planning the same mode is instant.
+    var grid = document.getElementById('strategyGrid');
+    grid.innerHTML = '';
+    var wrap = document.createElement('div'); wrap.className = 'bench-wait';
+    var label = document.createElement('div'); label.className = 'mono-dim';
+    var bar = document.createElement('div'); bar.className = 'indeterminate'; bar.appendChild(document.createElement('span'));
+    wrap.appendChild(label); wrap.appendChild(bar); grid.appendChild(wrap);
+    var t0 = Date.now();
+    label.textContent = 'benchmarking -m ' + mode + ' on this hardware… 0s';
+    var ticker = setInterval(function () {
+      label.textContent = 'benchmarking -m ' + mode + ' on this hardware… ' + Math.round((Date.now() - t0) / 1000) + 's (one-time per mode)';
+    }, 500);
+    buildBtn.disabled = true;
+
+    function done() { clearInterval(ticker); buildBtn.disabled = false; }
+
     fetch('/api/plan/', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
       body: JSON.stringify({ mode: mode, wordlist_lines: wordlistLines }),
-    }).then(function (r) { return r.json(); }).then(renderPlan)
-      .catch(function () { grid.innerHTML = '<div class="err-line">plan failed</div>'; });
+    }).then(function (r) { return r.json(); }).then(function (p) { done(); renderPlan(p); })
+      .catch(function () { done(); grid.innerHTML = '<div class="err-line">plan failed</div>'; });
   }
 
   function renderPlan(p) {
