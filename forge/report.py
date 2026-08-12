@@ -38,7 +38,20 @@ def _esc(s) -> str:
     return html.escape(str(s if s is not None else ""))
 
 
-def build_report(title: str, strategy: str, findings: list[dict]) -> io.BytesIO:
+def _fmt_duration(secs) -> str:
+    secs = secs or 0
+    if secs < 1:
+        return "<1s"
+    if secs < 60:
+        return f"{secs:.1f}s"
+    minutes, seconds = divmod(int(secs), 60)
+    if minutes < 60:
+        return f"{minutes}m {seconds}s"
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}h {minutes}m"
+
+
+def build_report(title: str, strategy: str, findings: list[dict], elapsed_seconds: float | None = None) -> io.BytesIO:
     """findings: [{hash, type, username, plain, strength}] — cracked and uncracked. Returns a
     BytesIO of the rendered PDF."""
     total = len(findings)
@@ -47,6 +60,7 @@ def build_report(title: str, strategy: str, findings: list[dict]) -> io.BytesIO:
     pct_rec = round(len(cracked) / total * 100) if total else 0
     pct_weak = round(len(weak) / total * 100) if total else 0
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    took = f" · crack took {_fmt_duration(elapsed_seconds)}" if elapsed_seconds else ""
 
     rows = []
     for f in findings:
@@ -66,7 +80,7 @@ def build_report(title: str, strategy: str, findings: list[dict]) -> io.BytesIO:
 
     doc = f"""<html><head><style>{_CSS}</style></head><body>
       <h1>{_esc(title or 'Password Assessment')}</h1>
-      <div class="sub">HashForge · generated {generated} · all processing local</div>
+      <div class="sub">HashForge · generated {generated}{took} · all processing local</div>
       <table class="tiles"><tr>
         <td><div class="tile-n">{total}</div><div class="tile-l">Hashes</div></td>
         <td><div class="tile-n">{len(cracked)}</div><div class="tile-l">Recovered · {pct_rec}%</div></td>

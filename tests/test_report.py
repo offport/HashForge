@@ -21,6 +21,12 @@ class BuildReportTests(SimpleTestCase):
         # must not raise on plain="" or plain=None
         report.build_report("t", "brute_force", FINDINGS)
 
+    def test_duration_formatting(self):
+        self.assertEqual(report._fmt_duration(0.4), "<1s")
+        self.assertEqual(report._fmt_duration(12.3), "12.3s")
+        self.assertEqual(report._fmt_duration(90), "1m 30s")
+        self.assertEqual(report._fmt_duration(3720), "1h 2m")
+
     def test_html_is_escaped(self):
         nasty = [{"hash": "x", "type": "MD5", "username": "<script>", "plain": "<b>pw</b>", "strength": "weak"}]
         buf = report.build_report("t", "wordlist_rules", nasty)

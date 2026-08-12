@@ -325,12 +325,22 @@
             fill.style.width = '100%';
             var n = s.cracked.length, pctv = s.total ? Math.round(n / s.total * 100) : 0;
             stat.className = 'crack-stat';
-            stat.textContent = '✓ done · recovered ' + n + '/' + s.total + ' (' + pctv + '%)';
+            stat.textContent = '✓ done · recovered ' + n + '/' + s.total + ' (' + pctv + '%) · took ' + fmtDuration(s.elapsed_seconds);
             renderCracked(results, s);
             launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →';
           }
         }).catch(function () { clearInterval(timer); stat.className = 'err-line'; stat.textContent = 'lost the job'; });
     }, 600);
+  }
+
+  function fmtDuration(secs) {
+    secs = secs || 0;
+    if (secs < 1) return '<1s';
+    if (secs < 60) return secs.toFixed(1) + 's';
+    var m = Math.floor(secs / 60), s = Math.round(secs % 60);
+    if (m < 60) return m + 'm ' + s + 's';
+    var h = Math.floor(m / 60); m = m % 60;
+    return h + 'h ' + m + 'm';
   }
 
   var STRENGTH_CLASS = { weak: 'st-weak', medium: 'st-medium', strong: 'st-strong' };
@@ -384,7 +394,7 @@
     btn.disabled = true; btn.textContent = 'rendering…';
     fetch('/api/report/', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
-      body: JSON.stringify({ title: 'Password Assessment', strategy: s.strategy, findings: findings }),
+      body: JSON.stringify({ title: 'Password Assessment', strategy: s.strategy, findings: findings, elapsed_seconds: s.elapsed_seconds }),
     }).then(function (r) {
       if (!r.ok) return r.json().then(function (b) { throw new Error(b.error || 'failed'); });
       return r.blob();

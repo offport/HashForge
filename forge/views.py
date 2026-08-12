@@ -183,7 +183,8 @@ def api_report(request):
         return JsonResponse({"error": "no findings to report"}, status=400)
     try:
         buf = report.build_report(payload.get("title", "Password Assessment"),
-                                  payload.get("strategy", ""), findings)
+                                  payload.get("strategy", ""), findings,
+                                  elapsed_seconds=payload.get("elapsed_seconds"))
     except RuntimeError as exc:
         return JsonResponse({"error": str(exc)}, status=500)
     return FileResponse(buf, as_attachment=True, filename="hashforge-report.pdf",

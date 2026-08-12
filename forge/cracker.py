@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -56,7 +57,7 @@ def _strategy_args(strategy: str, hashfile: Path, wordlist: Path | None) -> list
 def start(hashes: list[str], mode: int, strategy: str, wordlist_path: Path | None, scratch_root: Path) -> str:
     job_id = uuid.uuid4().hex[:12]
     _set(job_id, id=job_id, status="starting", mode=mode, strategy=strategy,
-         progress=0.0, speed_hs=0, recovered=0, total=len(hashes), cracked=[], error="")
+         progress=0.0, speed_hs=0, recovered=0, total=len(hashes), cracked=[], error="", elapsed_seconds=0)
     threading.Thread(
         target=_run, args=(job_id, hashes, mode, strategy, wordlist_path, Path(scratch_root)), daemon=True,
     ).start()
@@ -88,6 +89,7 @@ def _run(job_id, hashes, mode, strategy, wordlist_path, scratch_root) -> None:
            "--status", "--status-json", "--status-timer", "1", "-w", "3", "--force"]
 
     _set(job_id, status="running")
+    started = time.monotonic()
     try:
         # cwd = hashcat's dir so it finds its OpenCL kernels + rules (same reason as engine._run).
         proc = subprocess.Popen(
@@ -100,11 +102,12 @@ def _run(job_id, hashes, mode, strategy, wordlist_path, scratch_root) -> None:
                 _apply_status_json(job_id, line)
         proc.wait(timeout=6 * 3600)
     except Exception as exc:  # noqa: BLE001 -- report any failure to the UI
-        _set(job_id, status="error", error=str(exc))
+        _set(job_id, status="error", error=str(exc), elapsed_seconds=round(time.monotonic() - started, 1))
         return
 
     cracked = _read_cracked(potfile, hashes, strategy)
-    _set(job_id, status="done", progress=100.0, cracked=cracked, recovered=len(cracked))
+    _set(job_id, status="done", progress=100.0, cracked=cracked, recovered=len(cracked),
+         elapsed_seconds=round(time.monotonic() - started, 1))
 
 
 def _apply_status_json(job_id: str, line: str) -> None:
