@@ -2,6 +2,24 @@
 (function () {
   var csrf = document.body.dataset.csrf;
 
+  // Guard every request: if the session has lapsed (e.g. logged out in another tab), Django's
+  // LoginRequiredMiddleware answers an API call with a 302 to /login/, which fetch() transparently
+  // follows and returns login-page HTML. Calling .json() on that HTML is what "crashed" the app.
+  // Shadowing fetch (a hoisted function declaration, so all calls below use it) turns that into a
+  // clean full-page redirect to the login screen instead.
+  var _origFetch = window.fetch.bind(window);
+  function fetch(url, opts) {
+    return _origFetch(url, opts).then(function (res) {
+      try {
+        if (res.redirected && new URL(res.url, location.href).pathname.replace(/\/$/, '') === '/login') {
+          location.href = '/login/';
+          return new Promise(function () {});  // halt this chain; the page is navigating away
+        }
+      } catch (e) { /* URL parse issues -- fall through and let the caller handle the response */ }
+      return res;
+    });
+  }
+
   var SAMPLE = [
     '5f4dcc3b5aa765d61d8327deb882cf99                                              # MD5  -> "password"',
     '098f6bcd4621d373cade4e832627b4f6                                              # MD5  -> "test"',

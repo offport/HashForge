@@ -21,6 +21,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 
@@ -28,6 +29,7 @@ def _no_users() -> bool:
     return not User.objects.exists()
 
 
+@never_cache
 @login_not_required
 def login_view(request):
     if request.user.is_authenticated:
@@ -64,6 +66,7 @@ def logout_view(request):
     return redirect("login")
 
 
+@never_cache
 def users_view(request):
     users = User.objects.order_by("username")
     return render(request, "forge/users.html", {

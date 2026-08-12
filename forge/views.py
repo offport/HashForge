@@ -9,13 +9,17 @@ from pathlib import Path
 from django.conf import settings
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from . import (cracker, downloads, engine, hardware, identify, install_help,
                planner, report, wordlist_catalog)
 
 
+@never_cache
 def index(request):
+    # never_cache so the browser can't serve a stale, previous-session copy of the app page after a
+    # logout/login cycle -- that stale page's fetches would hit the new session and 302 to login.
     return render(request, "forge/index.html")
 
 
