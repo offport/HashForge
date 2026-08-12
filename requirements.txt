@@ -2,14 +2,13 @@
 Django>=5.2,<6.0
 psutil>=6.0
 
-# Live crack progress streams over a WebSocket (build-order step 6); added when that lands:
-# channels>=4.1
-# daphne>=4.1
-
-# Client PDF report (build-order step 8); added when that lands:
-# Markdown>=3.7
-# xhtml2pdf>=0.2.17
+# Client-ready PDF report (§4.6).
+Markdown>=3.7
+xhtml2pdf>=0.2.17
 
 # The cracking engine itself is the `hashcat` binary on PATH (not a pip package) — install it
-# from your OS package manager / https://hashcat.net. HashForge runs without it (identify +
-# profile work); only actual cracking needs it.
+# from your OS package manager / https://hashcat.net, or use the in-app install guidance.
+# HashForge runs without it (identify + profile + catalog work); only actual cracking needs it.
+#
+# Live crack progress currently uses a background thread + polling. If it moves to a WebSocket
+# later, add: channels>=4.1, daphne>=4.1.

@@ -22,10 +22,10 @@ Build-order steps (per the spec §7). This is an incremental build:
 | 3 | tab UI — input + identify (`templates/`, `static/`) | **done** |
 | 4 | machine profiling — CPU/RAM/GPU/wordlists (`forge/hardware.py`) | **done** |
 | — | downloadable wordlist catalog with live progress (`forge/wordlist_catalog.py`, `downloads.py`) | **done** |
-| 5 | strategy planner — benchmark × keyspace → ETAs | next |
-| 6 | live crack over a Channels WebSocket | next |
-| 7 | results table + strength rating | next |
-| 8 | client PDF report (xhtml2pdf) | next |
+| 5 | strategy planner — benchmark × keyspace → ETAs (`forge/planner.py`) | **done** |
+| 6 | live crack — hashcat subprocess + progress + potfile (`forge/cracker.py`) | **done** (background thread + poll, not WebSocket; verified cracking sample MD5s on the GPU) |
+| 7 | results table + strength rating | **done** |
+| 8 | client PDF report — xhtml2pdf (`forge/report.py`) | **done** |
 
 ## Running it
 

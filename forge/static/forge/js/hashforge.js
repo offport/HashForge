@@ -141,8 +141,10 @@
   var lastModes = [];        // distinct hashcat modes from the last identification
   var selectedStrategy = null;
   var lastPlanMode = null;
+  var lastCrackData = null;  // full identification result, to pull hash values by mode
 
   function setupPlan(data) {
+    lastCrackData = data;
     // distinct, real hashcat modes among the top candidates
     var modes = [];
     data.records.forEach(function (rec) {
@@ -248,6 +250,132 @@
     document.querySelectorAll('.strategy-card').forEach(function (c) { c.classList.remove('selected'); });
     if (card) card.classList.add('selected');
     document.getElementById('planLaunch').style.display = '';
+  }
+
+  // ---- launch attack (live crack) ----
+  document.getElementById('launchAttack').addEventListener('click', launchAttack);
+
+  function launchAttack() {
+    if (!selectedStrategy || lastPlanMode === null || !lastCrackData) return;
+    // hash values whose top candidate is the chosen mode
+    var hashes = lastCrackData.records
+      .filter(function (r) { return r.candidates[0] && r.candidates[0].hashcat_mode === lastPlanMode; })
+      .map(function (r) { return r.value; });
+    var wlSel = document.getElementById('planWordlist');
+    var wlName = wlSel.options[wlSel.selectedIndex] ? wlSel.options[wlSel.selectedIndex].dataset.name : '';
+
+    var panel = document.getElementById('crackPanel');
+    panel.innerHTML = '';
+    var bar = document.createElement('div'); bar.className = 'crack-progress'; var fill = document.createElement('span'); bar.appendChild(fill);
+    var stat = document.createElement('div'); stat.className = 'crack-stat mono-dim'; stat.textContent = 'starting hashcat…';
+    var results = document.createElement('div'); results.className = 'crack-results';
+    panel.appendChild(bar); panel.appendChild(stat); panel.appendChild(results);
+
+    var launchBtn = document.getElementById('launchAttack');
+    launchBtn.disabled = true; launchBtn.textContent = 'running…';
+
+    fetch('/api/crack/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ mode: lastPlanMode, strategy: selectedStrategy.id, wordlist: wlName, hashes: hashes }),
+    }).then(function (r) {
+      return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || 'failed'); return b; });
+    }).then(function (b) {
+      pollCrack(b.job_id, fill, stat, results, launchBtn);
+    }).catch(function (e) {
+      stat.className = 'err-line'; stat.textContent = e.message;
+      launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →';
+    });
+  }
+
+  function pollCrack(jobId, fill, stat, results, launchBtn) {
+    var timer = setInterval(function () {
+      fetch('/api/crack/status/?job=' + encodeURIComponent(jobId)).then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (s.status === 'error') {
+            clearInterval(timer); stat.className = 'err-line'; stat.textContent = 'crack failed: ' + s.error;
+            launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →'; return;
+          }
+          fill.style.width = (s.progress || 0) + '%';
+          stat.textContent = 'running · ' + (s.progress || 0).toFixed(1) + '% · '
+            + fmtHs(s.speed_hs || 0) + ' · recovered ' + (s.recovered || 0) + '/' + s.total;
+          if (s.status === 'done') {
+            clearInterval(timer);
+            fill.style.width = '100%';
+            var n = s.cracked.length, pctv = s.total ? Math.round(n / s.total * 100) : 0;
+            stat.className = 'crack-stat';
+            stat.textContent = '✓ done · recovered ' + n + '/' + s.total + ' (' + pctv + '%)';
+            renderCracked(results, s);
+            launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →';
+          }
+        }).catch(function () { clearInterval(timer); stat.className = 'err-line'; stat.textContent = 'lost the job'; });
+    }, 600);
+  }
+
+  var STRENGTH_CLASS = { weak: 'st-weak', medium: 'st-medium', strong: 'st-strong' };
+
+  function renderCracked(container, s) {
+    container.innerHTML = '';
+    if (!s.cracked.length) {
+      container.innerHTML = '<div class="mono-dim">nothing recovered with this strategy — try the next one up.</div>';
+      return;
+    }
+    var table = document.createElement('table'); table.className = 'fx-table crack-table';
+    table.innerHTML = '<thead><tr><th>hash</th><th>plaintext</th><th>strength</th></tr></thead>';
+    var tb = document.createElement('tbody');
+    s.cracked.forEach(function (c) {
+      var tr = document.createElement('tr');
+      var h = document.createElement('td'); h.className = 'cell-hash'; h.textContent = c.hash.slice(0, 24) + (c.hash.length > 24 ? '…' : '');
+      var p = document.createElement('td'); p.className = 'cell-plain'; p.textContent = c.plain === '' ? '(empty password)' : c.plain;
+      var st = document.createElement('td'); var badge = document.createElement('span');
+      badge.className = 'strength ' + (STRENGTH_CLASS[c.strength] || ''); badge.textContent = c.strength;
+      st.appendChild(badge);
+      tr.appendChild(h); tr.appendChild(p); tr.appendChild(st);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    container.appendChild(table);
+
+    var dl = document.createElement('button');
+    dl.className = 'btn btn-accent btn-sm'; dl.style.marginTop = '12px'; dl.textContent = '↓ download PDF report';
+    dl.addEventListener('click', function () { downloadReport(s, dl); });
+    container.appendChild(dl);
+  }
+
+  function downloadReport(s, btn) {
+    // assemble findings from identification (type, account) + crack results (plain, strength),
+    // including hashes that stayed uncracked
+    var crackedBy = {};
+    s.cracked.forEach(function (c) { crackedBy[c.hash] = c; });
+    var findings = lastCrackData.records
+      .filter(function (r) { return r.candidates[0] && r.candidates[0].hashcat_mode === lastPlanMode; })
+      .map(function (r) {
+        var c = crackedBy[r.value];
+        return {
+          hash: r.value,
+          type: r.candidates[0].name,
+          username: r.username || '',
+          plain: c ? c.plain : null,
+          strength: c ? c.strength : 'uncracked',
+        };
+      });
+
+    btn.disabled = true; btn.textContent = 'rendering…';
+    fetch('/api/report/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+      body: JSON.stringify({ title: 'Password Assessment', strategy: s.strategy, findings: findings }),
+    }).then(function (r) {
+      if (!r.ok) return r.json().then(function (b) { throw new Error(b.error || 'failed'); });
+      return r.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = 'hashforge-report.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      btn.disabled = false; btn.textContent = '↓ download PDF report';
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = '↓ download PDF report';
+      alert('report failed: ' + e.message);
+    });
   }
 
   function fmtHs(hs) {

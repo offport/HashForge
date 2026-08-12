@@ -7,11 +7,12 @@ import json
 from pathlib import Path
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
-from . import downloads, engine, hardware, identify, install_help, planner, wordlist_catalog
+from . import (cracker, downloads, engine, hardware, identify, install_help,
+               planner, report, wordlist_catalog)
 
 
 def index(request):
@@ -117,6 +118,76 @@ def api_benchmark(request):
         return JsonResponse({"error": "no modes given"}, status=400)
     force = request.GET.get("force") == "1"
     return JsonResponse(engine.benchmark_cached(modes, force=force))
+
+
+def _resolve_wordlist(name: str) -> Path | None:
+    """Resolve a wordlist filename to a real path inside a configured wordlist dir (path-stripped,
+    so a crafted name can't escape)."""
+    safe = Path(name or "").name
+    if not safe:
+        return None
+    for d in settings.WORDLIST_DIRS:
+        candidate = Path(d) / safe
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+@require_POST
+def api_crack(request):
+    """Launch a crack: {"mode": int, "strategy": id, "wordlist": name?, "hashes": [...]}. Returns a
+    job id to poll. Wordlist strategies require a wordlist that exists on disk."""
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (ValueError, AttributeError):
+        return JsonResponse({"error": "invalid request body"}, status=400)
+
+    mode = payload.get("mode")
+    strategy = payload.get("strategy")
+    hashes = [str(h).strip() for h in payload.get("hashes", []) if str(h).strip()]
+    if mode is None or strategy not in ("wordlist_rules", "hybrid_mask", "brute_force"):
+        return JsonResponse({"error": "mode and a valid strategy are required"}, status=400)
+    if not hashes:
+        return JsonResponse({"error": "no hashes to crack"}, status=400)
+    if not engine.is_available():
+        return JsonResponse({"error": "hashcat is not installed"}, status=400)
+
+    wordlist_path = None
+    if strategy in ("wordlist_rules", "hybrid_mask"):
+        wordlist_path = _resolve_wordlist(payload.get("wordlist", ""))
+        if wordlist_path is None:
+            return JsonResponse({"error": "that strategy needs a wordlist that exists on disk"}, status=400)
+
+    job_id = cracker.start(hashes, int(mode), strategy, wordlist_path, settings.DATA_DIR / "cracks")
+    return JsonResponse({"job_id": job_id})
+
+
+@require_GET
+def api_crack_status(request):
+    status = cracker.get_status(request.GET.get("job", ""))
+    if status is None:
+        return JsonResponse({"error": "unknown job"}, status=404)
+    return JsonResponse(status)
+
+
+@require_POST
+def api_report(request):
+    """Render a client-ready PDF: {"title", "strategy", "findings": [{hash,type,username,plain,
+    strength}]}. Streamed back, never written to disk (§4.6)."""
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (ValueError, AttributeError):
+        return JsonResponse({"error": "invalid request body"}, status=400)
+    findings = payload.get("findings") or []
+    if not findings:
+        return JsonResponse({"error": "no findings to report"}, status=400)
+    try:
+        buf = report.build_report(payload.get("title", "Password Assessment"),
+                                  payload.get("strategy", ""), findings)
+    except RuntimeError as exc:
+        return JsonResponse({"error": str(exc)}, status=500)
+    return FileResponse(buf, as_attachment=True, filename="hashforge-report.pdf",
+                        content_type="application/pdf")
 
 
 @require_POST

@@ -15,4 +15,7 @@ urlpatterns = [
     path("api/wordlists/upload/", views.api_wordlist_upload, name="wordlist_upload"),
     path("api/benchmark/", views.api_benchmark, name="benchmark"),
     path("api/plan/", views.api_plan, name="plan"),
+    path("api/crack/", views.api_crack, name="crack"),
+    path("api/crack/status/", views.api_crack_status, name="crack_status"),
+    path("api/report/", views.api_report, name="report"),
 ]

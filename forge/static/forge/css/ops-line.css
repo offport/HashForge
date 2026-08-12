@@ -111,6 +111,19 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .launch-note { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .btn-lg { padding: 11px 20px; font-size: 12.5px; }
 
+/* live crack */
+#crackPanel { margin-top: 16px; }
+.crack-progress { height: 7px; border-radius: 4px; background: var(--sub); overflow: hidden; }
+.crack-progress > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .3s ease; }
+.crack-stat { margin: 8px 0; font-size: 12px; }
+.crack-results { margin-top: 10px; }
+.crack-table { margin-top: 4px; }
+.cell-plain { font-family: var(--mono); font-size: 12.5px; color: var(--green); word-break: break-all; }
+.strength { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 3px; }
+.strength.st-weak { background: rgba(239,68,68,.15); color: #ff6b6b; }
+.strength.st-medium { background: rgba(245,158,11,.15); color: var(--amber); }
+.strength.st-strong { background: rgba(34,197,94,.15); color: var(--green); }
+
 /* right rail profile */
 .profile { display: grid; gap: 10px; }
 .prof-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; }
