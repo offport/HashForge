@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HashForge — users</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'forge/img/brand/hashforge-icon.svg' %}">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'forge/css/ops-line.css' %}">
 </head>
@@ -11,11 +12,13 @@
 
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark"></span>
+    <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
     <span class="brand-name">Hash<b>Forge</b></span>
     <span class="brand-sub">user management</span>
   </div>
   <div class="topbar-right">
+    <a class="btn btn-ghost btn-sm" href="{% url 'api_docs' %}">api docs</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'api_keys' %}">api keys</a>
     <a class="btn btn-ghost btn-sm" href="{% url 'index' %}">← back to app</a>
     <span class="chip">{{ request.user.username }}</span>
     <form method="post" action="{% url 'logout' %}" style="display:inline;">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">log out</button></form>

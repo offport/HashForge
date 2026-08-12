@@ -1,6 +1,6 @@
-from django.urls import path
+from django.urls import include, path
 
-from . import accounts, views
+from . import accounts, api_keys, views
 
 urlpatterns = [
     path("", views.index, name="index"),
@@ -10,6 +10,11 @@ urlpatterns = [
     path("users/create/", accounts.create_user, name="user_create"),
     path("users/delete/", accounts.delete_user, name="user_delete"),
     path("users/reset/", accounts.reset_password, name="user_reset"),
+    path("keys/", api_keys.keys_view, name="api_keys"),
+    path("keys/create/", api_keys.create_api_key, name="api_key_create"),
+    path("keys/delete/", api_keys.delete_api_key, name="api_key_delete"),
+    path("api-docs/", views.api_docs, name="api_docs"),
+    path("api/v1/", include("forge.api_urls")),
     path("api/identify/", views.api_identify, name="identify"),
     path("api/profile/", views.api_profile, name="profile"),
     path("api/hashcat/", views.api_hashcat, name="hashcat"),

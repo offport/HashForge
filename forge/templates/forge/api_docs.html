@@ -1,0 +1,236 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HashForge — API reference</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'forge/img/brand/hashforge-icon.svg' %}">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'forge/css/ops-line.css' %}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
+    <span class="brand-name">Hash<b>Forge</b></span>
+    <span class="brand-sub">API reference</span>
+  </div>
+  <div class="topbar-right">
+    <a class="btn btn-ghost btn-sm" href="{% url 'api_keys' %}">api keys</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'index' %}">← back to app</a>
+    {% if request.user.is_authenticated %}<span class="chip">{{ request.user.username }}</span>{% endif %}
+  </div>
+</header>
+
+<div class="warn-strip">
+  Authorized engagements only. The API runs the same local cracking engine as the UI — recovered plaintext never leaves this machine.
+</div>
+
+<main class="layout" style="grid-template-columns:minmax(0,860px); justify-content:center;">
+  <section class="col-main">
+
+    <div class="card">
+      <div class="card-title">Overview</div>
+      <p class="hint">HashForge's REST API mirrors the app's own workflow — identify → profile → benchmark → plan → crack → report — so anything you can do by hand in the UI, a script can do too. It's a thin JSON layer over the same local hashcat engine; nothing here talks to the network except your client.</p>
+      <p class="hint">Base URL: <code>{{ request.scheme }}://{{ request.get_host }}/api/v1/</code></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Authentication</div>
+      <p class="hint">Every request needs an API key in the <code>Authorization</code> header:</p>
+      <div class="codeblock">
+        <pre>Authorization: Bearer hf_&lt;your key&gt;</pre>
+      </div>
+      <p class="hint" style="margin-top:10px;">Create and manage keys on the <a href="{% url 'api_keys' %}">API keys</a> page. A key is shown in full exactly once, at creation — HashForge stores only a hash of it. Keys can optionally expire on a chosen date; an expired or deleted key fails auth immediately with <code>401</code>. Any signed-in user can create or revoke any key (HashForge has no roles — see <a href="{% url 'users' %}">user management</a>).</p>
+      <p class="hint">Missing or invalid key → <code>401 {"error": "..."}</code>. The v1 API has no session/cookie/CSRF involved — it's meant for curl, scripts, and CI, not the browser.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Errors</div>
+      <p class="hint">Errors are always JSON: <code>{"error": "message"}</code>, with a matching HTTP status (<code>400</code> bad input, <code>401</code> auth, <code>404</code> unknown job, <code>500</code> server-side failure). Successful responses are JSON except the two report endpoints, which stream a file.</p>
+    </div>
+
+    <h2 class="mono-dim" style="margin:22px 0 12px;letter-spacing:.1em;text-transform:uppercase;font-size:12px;">Endpoints</h2>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method get">GET</span><span class="endpoint-path">/status/</span></div>
+      <div class="endpoint-desc">Whether hashcat is installed and reachable, plus install guidance if not.</div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"available": true, "version": "v6.2.6", "path": "/usr/bin/hashcat",
+ "docs_url": "https://hashcat.net/hashcat/", "install": {"detected_os": "linux", "options": [...]}}</pre></div>
+      <div class="endpoint-sub">curl</div>
+      <div class="codeblock"><pre>curl -s {{ request.scheme }}://{{ request.get_host }}/api/v1/status/ \
+  -H "Authorization: Bearer hf_..."</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method get">GET</span><span class="endpoint-path">/profile/</span></div>
+      <div class="endpoint-desc">This machine's compute: CPU/RAM, GPU(s), wordlists on disk.</div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"hashcat": {"available": true, "version": "v6.2.6"},
+ "cpu": {...}, "memory": {...}, "gpu": [...], "wordlists": [...], "platform": "Linux 6.8.0"}</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method post">POST</span><span class="endpoint-path">/identify/</span></div>
+      <div class="endpoint-desc">Identify a pasted dump. Same parser as the UI — raw hashes, <code>user:hash</code>, pwdump/secretsdump NTLM lines, <code>$…$</code> crypt strings. Never collapses an ambiguous shape to one answer; each record gets ranked candidates.</div>
+      <div class="endpoint-sub">Body</div>
+      <div class="codeblock"><pre>{"text": "5f4dcc3b5aa765d61d8327deb882cf99\nadmin:1001:...:31d6cfe0d16ae931b73c59d7e0c089c0:::"}</pre></div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"records": [{"raw": "...", "username": null, "malformed": false,
+   "candidates": [{"name": "MD5", "mode": 0, "confidence": "high"}, ...]}, ...],
+ "total": 2, "malformed": 0, "distinct_types": 2}</pre></div>
+      <div class="endpoint-sub">curl</div>
+      <div class="codeblock"><pre>curl -s {{ request.scheme }}://{{ request.get_host }}/api/v1/identify/ \
+  -H "Authorization: Bearer hf_..." -H "Content-Type: application/json" \
+  -d '{"text": "5f4dcc3b5aa765d61d8327deb882cf99"}'</pre></div>
+      <div class="endpoint-sub">python</div>
+      <div class="codeblock"><pre>resp = requests.post(f"{BASE}/identify/", headers=HEADERS,
+                      json={"text": open("dump.txt").read()})
+print(resp.json()["records"])</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method post">POST</span><span class="endpoint-path">/benchmark/</span></div>
+      <div class="endpoint-desc">Run hashcat's own benchmark for the given <code>-m</code> modes on this machine. Cached per mode — pass <code>?force=1</code> to re-measure. Slow the first time per mode; feeds real ETAs into <code>/plan/</code>.</div>
+      <div class="endpoint-sub">Body</div>
+      <div class="codeblock"><pre>{"modes": [0, 1000, 3200]}</pre></div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"speeds": {"0": 8300000000, "1000": 7900000000, "3200": 42000}}</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method post">POST</span><span class="endpoint-path">/plan/</span></div>
+      <div class="endpoint-desc">Build the three hardware-tuned attack strategies (wordlist+rules, hybrid mask, brute force) for a confirmed mode, with real ETAs from a cached benchmark. Slow hashes (bcrypt, etc.) are steered away from brute force automatically.</div>
+      <div class="endpoint-sub">Body</div>
+      <div class="codeblock"><pre>{"mode": 1000, "wordlist_lines": 14344391}</pre></div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"strategies": [{"id": "wordlist_rules", "name": "Wordlist + rules", "eta": "1m 40s",
+   "viability": "fast", "available": true, ...}, ...], "recommended": "wordlist_rules", "notes": [...]}</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method get">GET</span><span class="endpoint-path">/wordlists/</span></div>
+      <div class="endpoint-desc">The curated wordlist catalog, each entry flagged with whether it's already downloaded to <code>data/wordlists/</code>.</div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"entries": [{"id": "rockyou", "name": "rockyou.txt", "filename": "rockyou.txt",
+   "lines": 14344391, "size_mb": 133, "downloaded": true, ...}, ...]}</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method post">POST</span><span class="endpoint-path">/crack/</span></div>
+      <div class="endpoint-desc">Launch a crack job. <code>strategy</code> is one of <code>wordlist_rules</code>, <code>hybrid_mask</code>, <code>brute_force</code>; the first two require <code>wordlist</code> to name a file already on disk (see <code>/wordlists/</code> or the upload flow in the UI). Returns immediately with a job id — poll <code>/crack/&lt;job_id&gt;/</code> for progress.</div>
+      <div class="endpoint-sub">Body</div>
+      <div class="codeblock"><pre>{"mode": 0, "strategy": "wordlist_rules", "wordlist": "rockyou.txt",
+ "hashes": ["5f4dcc3b5aa765d61d8327deb882cf99"]}</pre></div>
+      <div class="endpoint-sub">Response — 202 Accepted</div>
+      <div class="codeblock"><pre>{"job_id": "3f8a1c9e-..."}</pre></div>
+      <div class="endpoint-sub">python — launch and poll to completion</div>
+      <div class="codeblock"><pre>job = requests.post(f"{BASE}/crack/", headers=HEADERS, json={
+    "mode": 0, "strategy": "wordlist_rules", "wordlist": "rockyou.txt",
+    "hashes": ["5f4dcc3b5aa765d61d8327deb882cf99"],
+}).json()["job_id"]
+
+while True:
+    status = requests.get(f"{BASE}/crack/{job}/", headers=HEADERS).json()
+    print(f"{status['status']} {status.get('progress', 0):.0f}%")
+    if status["status"] in ("done", "error"):
+        break
+    time.sleep(2)
+
+print(status.get("cracked"))</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method get">GET</span><span class="endpoint-path">/crack/&lt;job_id&gt;/</span></div>
+      <div class="endpoint-desc">Live status for a job started with <code>/crack/</code>. <code>404</code> if the job id is unknown (jobs aren't persisted across a server restart).</div>
+      <div class="endpoint-sub">Response</div>
+      <div class="codeblock"><pre>{"id": "3f8a1c9e-...", "status": "running", "mode": 0, "strategy": "wordlist_rules",
+ "progress": 42.5, "speed_hs": 8300000000, "recovered": 1, "total": 1}
+
+// status: "starting" | "running" | "done" | "error"
+// when "done": "cracked": [{"hash": "...", "plain": "password", "strength": "weak"}, ...]
+// when "error": "error": "message"</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method post">POST</span><span class="endpoint-path">/report/</span></div>
+      <div class="endpoint-desc">Render a client-ready PDF from a findings list — the same report the UI's "download PDF report" button produces. Streamed back as <code>application/pdf</code>, never written to disk server-side.</div>
+      <div class="endpoint-sub">Body</div>
+      <div class="codeblock"><pre>{"title": "Q3 Domain Assessment", "strategy": "Wordlist + rules", "elapsed_seconds": 143,
+ "findings": [{"hash": "5f4dcc...", "username": "admin", "type": "MD5",
+   "plain": "password", "strength": "weak"}, ...]}</pre></div>
+      <div class="endpoint-sub">python — save the PDF</div>
+      <div class="codeblock"><pre>resp = requests.post(f"{BASE}/report/", headers=HEADERS, json=payload)
+with open("report.pdf", "wb") as f:
+    f.write(resp.content)</pre></div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-head"><span class="endpoint-method post">POST</span><span class="endpoint-path">/report/csv/</span></div>
+      <div class="endpoint-desc">The same findings as CSV (<code>username, hash, type, plaintext, strength</code>) — same body shape as <code>/report/</code>.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Full example — identify, plan, crack, report</div>
+      <p class="hint">A complete walkthrough in Python, start to finish.</p>
+      <div class="codeblock">
+        <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="fullExample" type="button">copy</button>
+<pre id="fullExample">import time
+import requests
+
+BASE = "{{ request.scheme }}://{{ request.get_host }}/api/v1"
+HEADERS = {"Authorization": "Bearer hf_your_api_key_here"}
+
+# 1. Identify
+dump = "5f4dcc3b5aa765d61d8327deb882cf99"
+records = requests.post(f"{BASE}/identify/", headers=HEADERS, json={"text": dump}).json()
+mode = records["records"][0]["candidates"][0]["mode"]  # confirm this manually if ambiguous
+
+# 2. Plan (benchmarks the mode if needed)
+plan = requests.post(f"{BASE}/plan/", headers=HEADERS,
+                      json={"mode": mode, "wordlist_lines": 14344391}).json()
+print("recommended strategy:", plan["recommended"])
+
+# 3. Crack
+job_id = requests.post(f"{BASE}/crack/", headers=HEADERS, json={
+    "mode": mode, "strategy": "wordlist_rules", "wordlist": "rockyou.txt",
+    "hashes": [dump],
+}).json()["job_id"]
+
+while True:
+    status = requests.get(f"{BASE}/crack/{job_id}/", headers=HEADERS).json()
+    if status["status"] in ("done", "error"):
+        break
+    time.sleep(2)
+
+# 4. Report
+if status["status"] == "done":
+    pdf = requests.post(f"{BASE}/report/", headers=HEADERS, json={
+        "title": "Automated Assessment",
+        "strategy": plan["recommended"],
+        "findings": status["cracked"],
+    })
+    open("report.pdf", "wb").write(pdf.content)
+</pre>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+document.querySelectorAll(".copy-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var target = document.getElementById(btn.dataset.copyTarget);
+    navigator.clipboard.writeText(target.textContent).then(function () {
+      var original = btn.textContent;
+      btn.textContent = "copied";
+      setTimeout(function () { btn.textContent = original; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

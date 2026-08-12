@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 68" width="340" height="68" role="img" aria-labelledby="tm dm">
+  <title id="tm">HashForge logo — monochrome</title>
+  <desc id="dm">Single-color lockup; inherits currentColor</desc>
+  <g id="icon" transform="translate(2,0)" fill="none" stroke="currentColor">
+    <polygon points="34,6 58,20 58,48 34,62 10,48 10,20" stroke-width="3" stroke-linejoin="round"/>
+    <g stroke-width="3.2" stroke-linecap="round">
+      <line x1="29" y1="22" x2="26" y2="46"/>
+      <line x1="41" y1="22" x2="38" y2="46"/>
+      <line x1="21" y1="30" x2="46" y2="30"/>
+      <line x1="20" y1="38" x2="45" y2="38"/>
+    </g>
+  </g>
+  <text x="84" y="45" font-family="'JetBrains Mono','Courier New',monospace" font-size="27" font-weight="700" fill="currentColor" letter-spacing="-0.5">HashForge</text>
+</svg>

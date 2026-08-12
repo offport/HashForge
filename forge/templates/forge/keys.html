@@ -1,0 +1,126 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HashForge — API keys</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'forge/img/brand/hashforge-icon.svg' %}">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'forge/css/ops-line.css' %}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
+    <span class="brand-name">Hash<b>Forge</b></span>
+    <span class="brand-sub">API keys</span>
+  </div>
+  <div class="topbar-right">
+    <a class="btn btn-ghost btn-sm" href="{% url 'api_docs' %}">api docs</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'index' %}">← back to app</a>
+    <span class="chip">{{ request.user.username }}</span>
+    <form method="post" action="{% url 'logout' %}" style="display:inline;">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">log out</button></form>
+  </div>
+</header>
+
+<main class="layout" style="grid-template-columns:minmax(0,760px); justify-content:center;">
+  <section class="col-main">
+
+    {% if err %}<div class="card" style="border-color:rgba(239,68,68,.4);"><span class="err-line">{{ err }}</span></div>{% endif %}
+
+    {% if new_key %}
+    <div class="card" style="border-color:rgba(34,197,94,.4);">
+      <div class="card-title" style="color:var(--green);">✓ key created</div>
+      <p class="hint">This is the only time the full key is shown — copy it now. HashForge stores only a hash of it.</p>
+      <div class="codeblock" id="newKeyBlock">
+        <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="newKeyText" type="button">copy</button>
+        <pre id="newKeyText">{{ new_key }}</pre>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-title">Create key</div>
+      <p class="hint">Any signed-in user can create, view, and revoke any key — same flat model as user management. Leave expiry blank for a key that never expires.</p>
+      <form method="post" action="{% url 'api_key_create' %}" class="user-form">
+        {% csrf_token %}
+        <input type="text" name="name" placeholder="key name (e.g. \"ci pipeline\")" autocomplete="off" maxlength="100">
+        <label class="mono-dim" style="display:flex;align-items:center;gap:6px;font-size:11px;">
+          expires
+          <input type="date" name="expires_at" style="background:#0e1520;border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11.5px;padding:6px 8px;">
+        </label>
+        <button type="submit" class="btn btn-accent btn-sm">create key</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Keys ({{ keys|length }})</div>
+      <div class="table-wrap">
+        <table class="fx-table">
+          <thead><tr><th>name</th><th>key</th><th>owner</th><th>created</th><th>expires</th><th>last used</th><th></th></tr></thead>
+          <tbody>
+            {% for k in keys %}
+            <tr{% if k.is_expired %} style="opacity:.5;"{% endif %}>
+              <td class="cell-user">{{ k.name }}</td>
+              <td class="mono-dim">{{ k.prefix }}…</td>
+              <td class="mono-dim">{{ k.user.username }}</td>
+              <td class="mono-dim">{{ k.created_at|date:"Y-m-d" }}</td>
+              <td class="mono-dim">{% if k.expires_at %}{{ k.expires_at|date:"Y-m-d" }}{% if k.is_expired %} <span class="err-line">expired</span>{% endif %}{% else %}never{% endif %}</td>
+              <td class="mono-dim">{{ k.last_used_at|date:"Y-m-d H:i"|default:"never used" }}</td>
+              <td>
+                <form method="post" action="{% url 'api_key_delete' %}" onsubmit="return confirm('Delete key {{ k.name }}? Anything using it will stop working immediately.');">
+                  {% csrf_token %}
+                  <input type="hidden" name="key_id" value="{{ k.id }}">
+                  <button type="submit" class="btn btn-danger btn-sm">delete</button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="mono-dim">No API keys yet — create one above.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Quickstart</div>
+      <p class="hint">Every request needs <code>Authorization: Bearer &lt;key&gt;</code>. Full contract: <a href="{% url 'api_docs' %}">API docs</a>.</p>
+      <div class="codeblock">
+        <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="qsCurl" type="button">copy</button>
+        <pre id="qsCurl">curl -s {{ request.scheme }}://{{ request.get_host }}/api/v1/identify/ \
+  -H "Authorization: Bearer {% if new_key %}{{ new_key }}{% else %}hf_your_api_key_here{% endif %}" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "5f4dcc3b5aa765d61d8327deb882cf99"}'</pre>
+      </div>
+      <div class="codeblock" style="margin-top:10px;">
+        <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="qsPy" type="button">copy</button>
+        <pre id="qsPy">import requests
+
+resp = requests.post(
+    "{{ request.scheme }}://{{ request.get_host }}/api/v1/identify/",
+    headers={"Authorization": "Bearer {% if new_key %}{{ new_key }}{% else %}hf_your_api_key_here{% endif %}"},
+    json={"text": "5f4dcc3b5aa765d61d8327deb882cf99"},
+)
+print(resp.json())</pre>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+document.querySelectorAll(".copy-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var target = document.getElementById(btn.dataset.copyTarget);
+    navigator.clipboard.writeText(target.textContent).then(function () {
+      var original = btn.textContent;
+      btn.textContent = "copied";
+      setTimeout(function () { btn.textContent = original; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 212 156" width="212" height="156" role="img" aria-labelledby="tv dv">
+  <title id="tv">HashForge logo — vertical</title>
+  <desc id="dv">Hexagon hash icon above the HashForge wordmark</desc>
+  <defs>
+    <linearGradient id="amberV" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffc23d"/>
+      <stop offset="100%" stop-color="#e8890a"/>
+    </linearGradient>
+    <radialGradient id="glowV" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#f0a202" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#f0a202" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(66,10)">
+    <circle cx="34" cy="34" r="30" fill="url(#glowV)"/>
+    <polygon points="34,6 58,20 58,48 34,62 10,48 10,20"
+      fill="#12161b" stroke="url(#amberV)" stroke-width="3" stroke-linejoin="round"/>
+    <g stroke="#ffce5a" stroke-width="3.2" stroke-linecap="round">
+      <line x1="29" y1="22" x2="26" y2="46"/>
+      <line x1="41" y1="22" x2="38" y2="46"/>
+      <line x1="21" y1="30" x2="46" y2="30"/>
+      <line x1="20" y1="38" x2="45" y2="38"/>
+    </g>
+  </g>
+  <g font-family="'JetBrains Mono','Courier New',monospace" text-anchor="middle">
+    <text x="100" y="116" font-size="25" font-weight="700" letter-spacing="-0.5">
+      <tspan fill="#e6edf3">Hash</tspan><tspan fill="#f0a202">Forge</tspan>
+    </text>
+    <text x="100" y="134" font-size="8.5" font-weight="500" fill="#5a6672" letter-spacing="3">IDENTIFY · CRACK · REPORT</text>
+  </g>
+</svg>

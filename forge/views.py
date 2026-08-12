@@ -23,6 +23,11 @@ def index(request):
     return render(request, "forge/index.html")
 
 
+@never_cache
+def api_docs(request):
+    return render(request, "forge/api_docs.html", {"request": request})
+
+
 @require_GET
 def api_hashcat(request):
     """Active hashcat availability check + per-OS install commands. Backs the header status and the
