@@ -29,6 +29,12 @@
     'admin:1001:aad3b435b51404eeaad3b435b51404ee:31d6cfe0d16ae931b73c59d7e0c089c0:::  # NTLM -> empty password',
   ].join('\n');
 
+  var LAUNCH_ICON = '<svg class="icon-trail" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3.5 10.5 8 6 12.5"/></svg>';
+  function resetLaunchBtn(btn) {
+    btn.disabled = false;
+    btn.innerHTML = 'Launch attack' + LAUNCH_ICON;
+  }
+
   var input = document.getElementById('hashInput');
   var lineCount = document.getElementById('lineCount');
   var inputErr = document.getElementById('inputErr');
@@ -188,6 +194,7 @@
     document.getElementById('planLaunch').style.display = 'none';
     document.getElementById('planNotes').innerHTML = '';
     document.getElementById('crackPanel').innerHTML = '';
+    document.getElementById('crackStepLabel').style.display = 'none';
   }
 
   function populateWordlistSelect() {
@@ -304,6 +311,7 @@
     var wlSel = document.getElementById('planWordlist');
     var wlName = wlSel.options[wlSel.selectedIndex] ? wlSel.options[wlSel.selectedIndex].dataset.name : '';
 
+    document.getElementById('crackStepLabel').style.display = '';
     var panel = document.getElementById('crackPanel');
     panel.innerHTML = '';
     var bar = document.createElement('div'); bar.className = 'crack-progress'; var fill = document.createElement('span'); bar.appendChild(fill);
@@ -323,7 +331,7 @@
       pollCrack(b.job_id, fill, stat, results, launchBtn);
     }).catch(function (e) {
       stat.className = 'err-line'; stat.textContent = e.message;
-      launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →';
+      resetLaunchBtn(launchBtn);
     });
   }
 
@@ -333,7 +341,7 @@
         .then(function (s) {
           if (s.status === 'error') {
             clearInterval(timer); stat.className = 'err-line'; stat.textContent = 'crack failed: ' + s.error;
-            launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →'; return;
+            resetLaunchBtn(launchBtn); return;
           }
           fill.style.width = (s.progress || 0) + '%';
           stat.textContent = 'running · ' + (s.progress || 0).toFixed(1) + '% · '
@@ -345,7 +353,7 @@
             stat.className = 'crack-stat';
             stat.textContent = '✓ done · recovered ' + n + '/' + s.total + ' (' + pctv + '%) · took ' + fmtDuration(s.elapsed_seconds);
             renderCracked(results, s);
-            launchBtn.disabled = false; launchBtn.textContent = 'Launch attack →';
+            resetLaunchBtn(launchBtn);
           }
         }).catch(function () { clearInterval(timer); stat.className = 'err-line'; stat.textContent = 'lost the job'; });
     }, 600);

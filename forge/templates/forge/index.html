@@ -13,7 +13,7 @@
 <header class="topbar">
   <div class="brand">
     <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
-    <span class="brand-name">Hash<b>Forge</b></span>
+    <h1 class="brand-name">Hash<b>Forge</b></h1>
     <span class="brand-sub">hash identification &amp; cracking · local-only</span>
   </div>
   <div class="topbar-right">
@@ -36,7 +36,7 @@
 
     <div class="card install-card" id="installCard" style="display:none;">
       <div class="card-head">
-        <span class="card-title">⚠ hashcat not detected</span>
+        <h2 class="card-title"><svg class="icon-lead" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 1.6 14.8 13.4a1 1 0 0 1-.87 1.5H2.07a1 1 0 0 1-.87-1.5L8 1.6Z"/><path stroke-linecap="round" d="M8 6.2v3.6"/><circle cx="8" cy="11.8" r=".15" fill="currentColor" stroke="none"/></svg>hashcat not detected</h2>
         <button class="btn btn-ghost btn-sm" id="recheckHashcat">re-check</button>
       </div>
       <p class="hint">Identification and machine profiling work without it, but <b>cracking needs the hashcat binary on <code>PATH</code></b>. Install it for <b id="installOsLabel">your OS</b>, open a new terminal, then re-check:</p>
@@ -46,7 +46,7 @@
 
     <div class="card" id="inputCard">
       <div class="card-head">
-        <span class="card-title">1 · Input</span>
+        <h2 class="card-title">1 · Input</h2>
         <div class="actions">
           <button class="btn btn-ghost" id="loadSample">load sample dump</button>
           <button class="btn btn-ghost" id="clearInput">clear</button>
@@ -63,7 +63,7 @@
 
     <div class="card" id="resultsCard" style="display:none;">
       <div class="card-head">
-        <span class="card-title">2 · Identify</span>
+        <h2 class="card-title">2 · Identify</h2>
         <span class="summary mono" id="idSummary"></span>
       </div>
       <div class="table-wrap">
@@ -75,7 +75,7 @@
     </div>
 
     <div class="card plan-card" id="planCard" style="display:none;">
-      <div class="plan-eyebrow">Attack plan — tuned to detected hardware</div>
+      <h2 class="plan-eyebrow">3 · Attack plan — tuned to detected hardware</h2>
       <div class="strategy-panel">
         <div class="strategy-head">
           <span class="strategy-title">Strategy</span>
@@ -89,9 +89,10 @@
         <div id="planNotes"></div>
         <div class="strategy-grid" id="strategyGrid"></div>
         <div class="plan-launch" id="planLaunch" style="display:none;">
-          <button class="btn btn-accent btn-lg" id="launchAttack">Launch attack →</button>
+          <button class="btn btn-accent btn-lg" id="launchAttack">Launch attack<svg class="icon-trail" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3.5 10.5 8 6 12.5"/></svg></button>
           <span class="launch-note">writes to <b>potfile</b> · runs locally</span>
         </div>
+        <h2 class="plan-eyebrow" id="crackStepLabel" style="display:none;margin-top:16px;">4 · Crack</h2>
         <div id="crackPanel"></div>
       </div>
     </div>
@@ -99,44 +100,50 @@
   </section>
 
   <aside class="col-rail">
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">This machine</span>
-        <button class="btn btn-ghost btn-sm" id="refreshProfile">refresh</button>
+    <div class="rail-group">
+      <span class="rail-group-label">Status</span>
+      <div class="card card-status">
+        <div class="card-head">
+          <h2 class="card-title">This machine</h2>
+          <button class="btn btn-ghost btn-sm" id="refreshProfile">refresh</button>
+        </div>
+        <div id="machineBody" class="profile"><div class="mono-dim">loading…</div></div>
       </div>
-      <div id="machineBody" class="profile"><div class="mono-dim">loading…</div></div>
+
+      <div class="card card-status">
+        <h2 class="card-title">Load</h2>
+        <div id="loadBody" class="profile"><div class="mono-dim">—</div></div>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">Load</div>
-      <div id="loadBody" class="profile"><div class="mono-dim">—</div></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">Benchmark</span>
-        <button class="btn btn-ghost btn-sm" id="runBenchmark">run</button>
+    <div class="rail-group">
+      <span class="rail-group-label">Action</span>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Benchmark</h2>
+          <button class="btn btn-ghost btn-sm" id="runBenchmark">run</button>
+        </div>
+        <p class="hint" style="margin-bottom:8px;">Live hashcat H/s on this hardware — the numbers behind every ETA.</p>
+        <div id="benchBody" class="profile"><div class="mono-dim">not run yet</div></div>
       </div>
-      <p class="hint" style="margin-bottom:8px;">Live hashcat H/s on this hardware — the numbers behind every ETA.</p>
-      <div id="benchBody" class="profile"><div class="mono-dim">not run yet</div></div>
-    </div>
 
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">Wordlists on disk</span>
-        <span><label class="btn btn-ghost btn-sm" for="wlUpload">＋ upload</label><input type="file" id="wlUpload" hidden></span>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Wordlists on disk</h2>
+          <span><label class="btn btn-ghost btn-sm" for="wlUpload">＋ upload</label><input type="file" id="wlUpload" hidden></span>
+        </div>
+        <div id="wordlistBody" class="profile"><div class="mono-dim">—</div></div>
+        <div class="status-line" id="uploadStatus"></div>
       </div>
-      <div id="wordlistBody" class="profile"><div class="mono-dim">—</div></div>
-      <div class="status-line" id="uploadStatus"></div>
-    </div>
 
-    <div class="card">
-      <div class="card-head">
-        <span class="card-title">Download wordlists</span>
-        <button class="btn btn-ghost btn-sm" id="refreshCatalog">refresh</button>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Download wordlists</h2>
+          <button class="btn btn-ghost btn-sm" id="refreshCatalog">refresh</button>
+        </div>
+        <p class="hint" style="margin-bottom:10px;">Famous lists from trusted GitHub sources — click <b>load</b> to download into <code>data/wordlists/</code>.</p>
+        <div id="catalogBody"><div class="mono-dim">loading…</div></div>
       </div>
-      <p class="hint" style="margin-bottom:10px;">Famous lists from trusted GitHub sources — click <b>load</b> to download into <code>data/wordlists/</code>.</p>
-      <div id="catalogBody"><div class="mono-dim">loading…</div></div>
     </div>
   </aside>
 

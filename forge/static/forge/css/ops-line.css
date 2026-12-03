@@ -1,7 +1,7 @@
 /* HashForge — Ops Line design system. Dark-first, JetBrains Mono + Inter, amber accent. */
 :root {
   --bg: #070b11; --panel: #0d131c; --panel-2: #111927; --border: #1c2736; --sub: #0a0f17;
-  --text: #e9eef5; --body: #c0cad7; --muted: #6d7a8c; --dim: #4d5869;
+  --text: #e9eef5; --body: #c0cad7; --muted: #8a96a8; --dim: #7b879a;
   --amber: #f59e0b; --amber-soft: rgba(245,158,11,.12);
   --red: #ef4444; --green: #22c55e; --blue: #3b82f6;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -11,6 +11,9 @@
 body { background: var(--bg); color: var(--body); font-family: var(--sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 code { font-family: var(--mono); font-size: .88em; color: var(--amber); background: var(--amber-soft); padding: 1px 5px; border-radius: 3px; }
 b { color: var(--text); font-weight: 600; }
+.icon-lead, .icon-trail { width: 13px; height: 13px; flex: none; vertical-align: -2px; }
+.icon-lead { margin-right: 6px; }
+.icon-trail { margin-left: 6px; }
 
 /* topbar */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); background: var(--sub); position: sticky; top: 0; z-index: 10; }
@@ -26,7 +29,7 @@ b { color: var(--text); font-weight: 600; }
 .chip.ok .chip-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .chip.off .chip-dot { background: var(--red); }
 
-.warn-strip { background: var(--amber-soft); border-bottom: 1px solid rgba(245,158,11,.25); color: #f7c56b; font-family: var(--mono); font-size: 11px; letter-spacing: .04em; padding: 8px 24px; text-align: center; }
+.warn-strip { background: rgba(239,68,68,.08); border-bottom: 1px solid rgba(239,68,68,.25); color: #ff9c9c; font-family: var(--mono); font-size: 11px; letter-spacing: .04em; padding: 8px 24px; text-align: center; }
 
 /* layout */
 .layout { display: grid; grid-template-columns: 1fr; gap: 18px; max-width: 1500px; margin: 0 auto; padding: 22px 24px 60px; }
@@ -76,10 +79,12 @@ b { color: var(--text); font-weight: 600; }
 .auth-form input:focus, .user-form input:focus, .inline-form input:focus { outline: none; border-color: var(--amber); }
 .auth-form .btn { margin-top: 4px; }
 .auth-foot { text-align: center; margin-top: 16px; }
-.user-form { display: flex; gap: 8px; flex-wrap: wrap; }
-.user-form input { flex: 1; min-width: 140px; }
-.inline-form { display: flex; gap: 6px; }
-.inline-form input { width: 140px; }
+.user-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.user-form input, .user-form .field { flex: 1; min-width: 140px; }
+.inline-form { display: flex; gap: 6px; align-items: flex-end; }
+.inline-form input, .inline-form .field { width: 140px; }
+.field { display: grid; gap: 4px; }
+.field > span { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 
 /* input */
 textarea#hashInput { width: 100%; min-height: 190px; resize: vertical; background: var(--sub); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: var(--mono); font-size: 12.5px; line-height: 1.6; padding: 12px 14px; }
@@ -110,6 +115,9 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .fx-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .fx-table th { text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 7px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .fx-table td { padding: 9px 10px; border-bottom: 1px solid var(--sub); vertical-align: top; }
+/* row actions (reset/delete/revoke) get a bigger hit target than the table's default -- these
+   sit right next to each other and a mis-tap is destructive */
+.fx-table td .btn { padding: 9px 14px; }
 .fx-table tr:hover td { background: var(--panel-2); }
 .cell-hash { font-family: var(--mono); font-size: 11.5px; color: var(--body); word-break: break-all; max-width: 260px; }
 .cell-user { font-family: var(--mono); font-size: 11.5px; color: var(--blue); }
@@ -123,8 +131,8 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .badge-unrec { color: var(--red); font-family: var(--mono); font-size: 11px; }
 
 /* install-guidance panel */
-.install-card { border-color: rgba(245,158,11,.4); background: linear-gradient(180deg, var(--amber-soft), var(--panel)); }
-.install-card .card-title { color: var(--amber); }
+.install-card { border-color: rgba(239,68,68,.4); background: linear-gradient(180deg, rgba(239,68,68,.08), var(--panel)); }
+.install-card .card-title { color: #ff9c9c; }
 .install-step { margin-bottom: 12px; }
 .install-step:last-child { margin-bottom: 0; }
 .install-note { font-size: 12px; color: var(--body); margin-bottom: 5px; }
@@ -179,6 +187,11 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 /* benchmark progress */
 .benchbar { height: 5px; border-radius: 3px; background: var(--sub); overflow: hidden; margin-top: 8px; }
 .benchbar > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .3s ease; }
+
+/* right rail: two groups instead of five undifferentiated cards -- status you read, then actions you take */
+.rail-group { display: grid; gap: 12px; }
+.rail-group-label { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 0 2px; }
+.card-status { background: var(--sub); }
 
 /* right rail profile */
 .profile { display: grid; gap: 10px; }

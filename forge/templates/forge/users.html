@@ -13,7 +13,7 @@
 <header class="topbar">
   <div class="brand">
     <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
-    <span class="brand-name">Hash<b>Forge</b></span>
+    <h1 class="brand-name">Hash<b>Forge</b></h1>
     <span class="brand-sub">user management</span>
   </div>
   <div class="topbar-right">
@@ -32,18 +32,18 @@
     {% if err %}<div class="card" style="border-color:rgba(239,68,68,.4);"><span class="err-line">{{ err }}</span></div>{% endif %}
 
     <div class="card">
-      <div class="card-title">Add user</div>
+      <h2 class="card-title">Add user</h2>
       <p class="hint">Every user is equal — there are no roles. Anyone signed in can create, delete, or reset any account.</p>
       <form method="post" action="{% url 'user_create' %}" class="user-form">
         {% csrf_token %}
-        <input type="text" name="username" placeholder="username" autocomplete="off" required>
-        <input type="password" name="password" placeholder="password (min 8 chars)" autocomplete="new-password" required>
+        <label class="field"><span>username</span><input type="text" name="username" autocomplete="off" required></label>
+        <label class="field"><span>password · min 8 chars</span><input type="password" name="password" autocomplete="new-password" required></label>
         <button type="submit" class="btn btn-accent btn-sm">create</button>
       </form>
     </div>
 
     <div class="card">
-      <div class="card-title">Users ({{ users|length }})</div>
+      <h2 class="card-title">Users ({{ users|length }})</h2>
       <div class="table-wrap">
         <table class="fx-table">
           <thead><tr><th>username</th><th>joined</th><th>reset password</th><th></th></tr></thead>

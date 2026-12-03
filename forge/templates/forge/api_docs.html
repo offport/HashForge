@@ -13,7 +13,7 @@
 <header class="topbar">
   <div class="brand">
     <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
-    <span class="brand-name">Hash<b>Forge</b></span>
+    <h1 class="brand-name">Hash<b>Forge</b></h1>
     <span class="brand-sub">API reference</span>
   </div>
   <div class="topbar-right">
@@ -31,13 +31,13 @@
   <section class="col-main">
 
     <div class="card">
-      <div class="card-title">Overview</div>
+      <h2 class="card-title">Overview</h2>
       <p class="hint">HashForge's REST API mirrors the app's own workflow — identify → profile → benchmark → plan → crack → report — so anything you can do by hand in the UI, a script can do too. It's a thin JSON layer over the same local hashcat engine; nothing here talks to the network except your client.</p>
       <p class="hint">Base URL: <code>{{ request.scheme }}://{{ request.get_host }}/api/v1/</code></p>
     </div>
 
     <div class="card">
-      <div class="card-title">Authentication</div>
+      <h2 class="card-title">Authentication</h2>
       <p class="hint">Every request needs an API key in the <code>Authorization</code> header:</p>
       <div class="codeblock">
         <pre>Authorization: Bearer hf_&lt;your key&gt;</pre>
@@ -47,7 +47,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Errors</div>
+      <h2 class="card-title">Errors</h2>
       <p class="hint">Errors are always JSON: <code>{"error": "message"}</code>, with a matching HTTP status (<code>400</code> bad input, <code>401</code> auth, <code>404</code> unknown job, <code>500</code> server-side failure). Successful responses are JSON except the two report endpoints, which stream a file.</p>
     </div>
 
@@ -173,7 +173,7 @@ with open("report.pdf", "wb") as f:
     </div>
 
     <div class="card">
-      <div class="card-title">Full example — identify, plan, crack, report</div>
+      <h2 class="card-title">Full example — identify, plan, crack, report</h2>
       <p class="hint">A complete walkthrough in Python, start to finish.</p>
       <div class="codeblock">
         <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="fullExample" type="button">copy</button>

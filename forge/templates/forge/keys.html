@@ -13,7 +13,7 @@
 <header class="topbar">
   <div class="brand">
     <img class="brand-mark" src="{% static 'forge/img/brand/hashforge-icon.svg' %}" alt="">
-    <span class="brand-name">Hash<b>Forge</b></span>
+    <h1 class="brand-name">Hash<b>Forge</b></h1>
     <span class="brand-sub">API keys</span>
   </div>
   <div class="topbar-right">
@@ -31,7 +31,7 @@
 
     {% if new_key %}
     <div class="card" style="border-color:rgba(34,197,94,.4);">
-      <div class="card-title" style="color:var(--green);">✓ key created</div>
+      <h2 class="card-title" style="color:var(--green);">✓ key created</h2>
       <p class="hint">This is the only time the full key is shown — copy it now. HashForge stores only a hash of it.</p>
       <div class="codeblock" id="newKeyBlock">
         <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="newKeyText" type="button">copy</button>
@@ -41,21 +41,21 @@
     {% endif %}
 
     <div class="card">
-      <div class="card-title">Create key</div>
+      <h2 class="card-title">Create key</h2>
       <p class="hint">Any signed-in user can create, view, and revoke any key — same flat model as user management. Leave expiry blank for a key that never expires.</p>
       <form method="post" action="{% url 'api_key_create' %}" class="user-form">
         {% csrf_token %}
-        <input type="text" name="name" placeholder="key name (e.g. \"ci pipeline\")" autocomplete="off" maxlength="100">
-        <label class="mono-dim" style="display:flex;align-items:center;gap:6px;font-size:11px;">
-          expires
-          <input type="date" name="expires_at" style="background:#0e1520;border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11.5px;padding:6px 8px;">
+        <label class="field"><span>key name</span><input type="text" name="name" placeholder="e.g. &quot;ci pipeline&quot;" autocomplete="off" maxlength="100"></label>
+        <label class="field" style="width:auto;flex:none;">
+          <span>expires</span>
+          <input type="date" name="expires_at" style="background:#0e1520;border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11.5px;padding:7px 9px;">
         </label>
         <button type="submit" class="btn btn-accent btn-sm">create key</button>
       </form>
     </div>
 
     <div class="card">
-      <div class="card-title">Keys ({{ keys|length }})</div>
+      <h2 class="card-title">Keys ({{ keys|length }})</h2>
       <div class="table-wrap">
         <table class="fx-table">
           <thead><tr><th>name</th><th>key</th><th>owner</th><th>created</th><th>expires</th><th>last used</th><th></th></tr></thead>
@@ -85,7 +85,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Quickstart</div>
+      <h2 class="card-title">Quickstart</h2>
       <p class="hint">Every request needs <code>Authorization: Bearer &lt;key&gt;</code>. Full contract: <a href="{% url 'api_docs' %}">API docs</a>.</p>
       <div class="codeblock">
         <button class="btn btn-ghost btn-sm copy-btn" data-copy-target="qsCurl" type="button">copy</button>

@@ -72,6 +72,12 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "index"
 LOGOUT_REDIRECT_URL = "login"
 
+# Distinct cookie names -- this machine also runs red/blue-utility-belt and PatchProof, each its
+# own Django app on 127.0.0.1. Cookies are scoped by (domain, path), not port, so Django's default
+# "sessionid"/"csrftoken" names would have every app on this host sharing one cookie slot --
+# whichever app you signed into most recently would silently log the others out.
+SESSION_COOKIE_NAME = "hashforge_sessionid"
+CSRF_COOKIE_NAME = "hashforge_csrftoken"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False

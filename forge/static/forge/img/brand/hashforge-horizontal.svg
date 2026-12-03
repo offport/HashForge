@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 96" width="340" height="96" role="img" aria-labelledby="th dh">
   <title id="th">HashForge logo — horizontal</title>
-  <desc id="dh">Hexagon hash icon with the HashForge wordmark and tagline</desc>
+  <desc id="dh">Hexagon crucible with an open padlock, beside the HashForge wordmark and tagline</desc>
   <defs>
     <linearGradient id="amberH" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffc23d"/>
@@ -15,11 +15,12 @@
     <circle cx="34" cy="34" r="30" fill="url(#glowH)"/>
     <polygon points="34,6 58,20 58,48 34,62 10,48 10,20"
       fill="#12161b" stroke="url(#amberH)" stroke-width="3" stroke-linejoin="round"/>
-    <g stroke="#ffce5a" stroke-width="3.2" stroke-linecap="round">
-      <line x1="29" y1="22" x2="26" y2="46"/>
-      <line x1="41" y1="22" x2="38" y2="46"/>
-      <line x1="21" y1="30" x2="46" y2="30"/>
-      <line x1="20" y1="38" x2="45" y2="38"/>
+    <g>
+      <path d="M29 36 L29 23 A5 5 0 0 1 39 23 L39 30"
+        fill="none" stroke="url(#amberH)" stroke-width="4" stroke-linecap="round"/>
+      <rect x="23" y="34" width="22" height="16" rx="3.5" fill="#0d1117" stroke="url(#amberH)" stroke-width="2.8"/>
+      <circle cx="34" cy="40.5" r="2.4" fill="#ffce5a"/>
+      <path d="M34 42 L34 46.5" stroke="#ffce5a" stroke-width="2" stroke-linecap="round"/>
     </g>
   </g>
   <g id="wordmark" font-family="'JetBrains Mono','Courier New',monospace">
