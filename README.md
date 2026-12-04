@@ -5,6 +5,8 @@
   <em>identify · crack · report</em>
 </p>
 
+![HashForge dashboard](screenshots/dashboard.png)
+
 A local, resource-aware **hash identification & password-cracking orchestrator** for authorized
 security engagements. Paste or drop dumped password hashes and HashForge walks you from
 *"I have a pile of hashes"* to *"here's what cracked, how fast, and how weak the passwords were"* —
@@ -37,6 +39,28 @@ Standalone Django app. No frontend framework, no build step.
 5. **Crack** — launches hashcat, streams live progress (percent, speed, recovered count), and shows
    recovered plaintext with a strength rating and how long it took.
 6. **Report** — exports a client-ready PDF: recovery summary, strategy, per-account findings table.
+
+---
+
+## Screenshots
+
+**Identify** — paste a mixed dump and get ranked candidate types per hash, each with its hashcat `-m` mode:
+
+![Hash identification](screenshots/identify.png)
+
+**Plan** — attack strategies with ETAs derived from a live hashcat benchmark of *your* GPU:
+
+![Hardware-tuned attack plan](screenshots/plan.png)
+
+**Download wordlists** — famous lists from trusted GitHub sources, fetched straight into `data/wordlists/`:
+
+![Wordlist download catalog](screenshots/wordlists.png)
+
+**User management & first-run login** — no roles; the one-time bootstrap credential shows until you create an account:
+
+![User management](screenshots/users.png)
+
+![First-run login](screenshots/login.png)
 
 ---
 
