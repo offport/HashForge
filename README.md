@@ -189,14 +189,15 @@ forge/
   accounts.py           login, logout, and user management (no roles)
   views.py              JSON API + page
   templates/, static/   Ops Line UI (dark, JetBrains Mono + Inter, amber accent)
-    static/forge/img/brand/   logo — open-padlock-in-crucible mark (icon / horizontal / vertical / mono SVGs)
+    static/forge/img/brand/   logo — shattered-padlock mark (icon / horizontal / vertical / mono SVGs)
 tests/                  ~99 tests — classifier, engine, planner, cracker, downloads, report, auth
 data/                   SQLite db, wordlists/, cracks/ (all gitignored)
 ```
 
-The brand mark is an **open padlock inside the hexagon crucible** — the lock HashForge opens — in
-amber on dark. `hashforge-icon.svg` doubles as the favicon and the in-app topbar mark; the other
-three are the horizontal, vertical, and `currentColor` monochrome lockups.
+The brand mark is a **shattered padlock** — snapped shackle, fragments flying — in flat amber, the
+lock HashForge breaks. `hashforge-icon.svg` doubles as the favicon and the in-app topbar mark; the
+other three are the horizontal, vertical, and `currentColor` monochrome lockups. The keyhole is a
+true cut-out (`fill-rule`), so the mark reads on light and dark backgrounds alike.
 
 ## Testing
 

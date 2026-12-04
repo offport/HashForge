@@ -1,32 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 212 156" width="212" height="156" role="img" aria-labelledby="tv dv">
-  <title id="tv">HashForge logo — vertical</title>
-  <desc id="dv">Hexagon crucible with an open padlock, above the HashForge wordmark</desc>
-  <defs>
-    <linearGradient id="amberV" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffc23d"/>
-      <stop offset="100%" stop-color="#e8890a"/>
-    </linearGradient>
-    <radialGradient id="glowV" cx="50%" cy="42%" r="55%">
-      <stop offset="0%" stop-color="#f0a202" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="#f0a202" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <g transform="translate(66,10)">
-    <circle cx="34" cy="34" r="30" fill="url(#glowV)"/>
-    <polygon points="34,6 58,20 58,48 34,62 10,48 10,20"
-      fill="#12161b" stroke="url(#amberV)" stroke-width="3" stroke-linejoin="round"/>
-    <g>
-      <path d="M29 36 L29 23 A5 5 0 0 1 39 23 L39 30"
-        fill="none" stroke="url(#amberV)" stroke-width="4" stroke-linecap="round"/>
-      <rect x="23" y="34" width="22" height="16" rx="3.5" fill="#0d1117" stroke="url(#amberV)" stroke-width="2.8"/>
-      <circle cx="34" cy="40.5" r="2.4" fill="#ffce5a"/>
-      <path d="M34 42 L34 46.5" stroke="#ffce5a" stroke-width="2" stroke-linecap="round"/>
-    </g>
-  </g>
-  <g font-family="'JetBrains Mono','Courier New',monospace" text-anchor="middle">
-    <text x="100" y="116" font-size="25" font-weight="700" letter-spacing="-0.5">
-      <tspan fill="#e6edf3">Hash</tspan><tspan fill="#f0a202">Forge</tspan>
-    </text>
-    <text x="100" y="134" font-size="8.5" font-weight="500" fill="#5a6672" letter-spacing="3">IDENTIFY · CRACK · REPORT</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="200" height="150" role="img" aria-labelledby="tv dv">
+<title id="tv">HashForge logo — vertical</title>
+<desc id="dv">Shattered-padlock mark above the HashForge wordmark</desc>
+<g transform="translate(68,4)"><path fill="#f59e0b" fill-rule="evenodd" d="M20 30 H44 A4 4 0 0 1 48 34 V50 A4 4 0 0 1 44 54 H20 A4 4 0 0 1 16 50 V34 A4 4 0 0 1 20 30 Z M34.4 39 A2.4 2.4 0 1 1 29.6 39 A2.4 2.4 0 1 1 34.4 39 Z M31 41.7 H33 V46 H31 Z"/><path d="M24 30 L24 22 A8 8 0 0 1 31 14.6" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><path d="M40 30 L40 24" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><path d="M44 18 l4 -3 l-1 5 Z" fill="#f59e0b"/><path d="M50 24 l4 -1 l-2 4 Z" fill="#f59e0b"/><circle cx="52" cy="15" r="1.6" fill="#f59e0b"/></g>
+<g font-family="'JetBrains Mono','Courier New',monospace" text-anchor="middle">
+  <text x="100" y="110" font-size="25" font-weight="700" letter-spacing="-0.5"><tspan fill="#e6edf3">Hash</tspan><tspan fill="#f59e0b">Forge</tspan></text>
+  <text x="100" y="128" font-size="8.5" font-weight="500" fill="#5a6672" letter-spacing="3">IDENTIFY · CRACK · REPORT</text>
+</g>
 </svg>
