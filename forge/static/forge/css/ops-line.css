@@ -32,10 +32,10 @@ b { color: var(--text); font-weight: 600; }
 .warn-strip { background: rgba(239,68,68,.08); border-bottom: 1px solid rgba(239,68,68,.25); color: #ff9c9c; font-family: var(--mono); font-size: 11px; letter-spacing: .04em; padding: 8px 24px; text-align: center; }
 
 /* layout */
-.layout { display: grid; grid-template-columns: 1fr; gap: 18px; max-width: 1500px; margin: 0 auto; padding: 22px 24px 60px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 1500px; margin: 0 auto; padding: 22px 24px 60px; }
 @media (min-width: 1040px) { .layout { grid-template-columns: minmax(0,1fr) 340px; align-items: start; } }
-.col-main { display: grid; gap: 18px; min-width: 0; }
-.col-rail { display: grid; gap: 18px; }
+.col-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+.col-rail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 
 /* cards */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
@@ -189,7 +189,7 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .benchbar > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .3s ease; }
 
 /* right rail: two groups instead of five undifferentiated cards -- status you read, then actions you take */
-.rail-group { display: grid; gap: 12px; }
+.rail-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .rail-group-label { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 0 2px; }
 .card-status { background: var(--sub); }
 
@@ -226,4 +226,42 @@ textarea#hashInput:focus { outline: none; border-color: var(--amber); }
 .cat-progress { height: 5px; border-radius: 3px; background: var(--sub); overflow: hidden; margin-top: 9px; }
 .cat-progress > span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .3s ease; }
 .cat-progress-stat { margin-top: 5px; }
+
+/* ---------- mobile / responsive ---------- */
+/* momentum scrolling for anything that scrolls sideways on touch */
+.table-wrap, .codeblock pre, .install-cmd { -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; padding: 12px 16px; gap: 10px 12px; }
+  .topbar-right { flex-wrap: wrap; gap: 8px; }
+  .warn-strip { padding: 8px 16px; font-size: 10px; letter-spacing: .02em; line-height: 1.45; }
+  .layout { padding: 16px 14px 48px; gap: 14px; }
+  .card { padding: 15px; }
+}
+
+@media (max-width: 560px) {
+  body { font-size: 13.5px; }
+  .topbar { padding: 11px 13px; }
+  /* nav drops onto its own full-width row, left-aligned, wrapping as needed */
+  .topbar-right { width: 100%; justify-content: flex-start; }
+  .brand-name { font-size: 16px; }
+  .btn { padding: 7px 11px; }
+  .btn-sm { padding: 5px 9px; }
+  .layout { padding: 14px 12px 44px; gap: 12px; }
+  .card { padding: 13px; border-radius: 7px; }
+  textarea#hashInput { min-height: 150px; font-size: 12px; }
+  /* plan + form controls go full width so they're easy to tap */
+  .plan-field { width: 100%; }
+  .plan-select { width: 100%; min-width: 0; }
+  .plan-launch { gap: 10px; }
+  .plan-launch .btn-lg { width: 100%; }
+  .user-form, .inline-form { width: 100%; }
+  .user-form input, .user-form .field,
+  .inline-form input, .inline-form .field { width: 100%; flex: 1 1 100%; min-width: 0; }
+  /* keep data tables readable: tighter cells, hashes wrap instead of forcing a wide column */
+  .fx-table th, .fx-table td { padding: 7px 8px; }
+  .fx-table td .btn { padding: 8px 11px; }
+  .cell-hash { max-width: 150px; }
+  .install-step .install-note { font-size: 11.5px; }
+}
 
